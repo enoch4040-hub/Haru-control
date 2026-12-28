@@ -29,6 +29,14 @@ object Prefs {
     private const val K_EM_UNTIL = "emergency_until"
     private const val K_IN_PLACE = "in_place"
     private const val K_WHITELIST = "whitelist"
+    private const val K_REMOTE_URL = "remote_url"
+    private const val K_RELOAD = "reload_requested"
+
+    /**
+     * Default address of the hosted 하루 통제실 page. The app loads this URL first on launch
+     * (with a cache-busting query) so webpage updates ship without reinstalling the APK.
+     */
+    const val DEFAULT_REMOTE_URL = "https://enoch4040-hub.github.io/CTA-study/haru-control.html"
 
     /** Always-allowed default apps. Editable from the settings screen. */
     val DEFAULT_WHITELIST: Set<String> = setOf(
@@ -56,6 +64,32 @@ object Prefs {
     /** YYYY-MM-DD with a 04:00 day boundary (matches the web page's 'today'). */
     fun today(now: Long = System.currentTimeMillis()): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.KOREA).format(Date(now - 4L * 60 * 60 * 1000))
+
+    // ---------- Remote dashboard (auto-update) ----------
+    /** Saved remote dashboard URL. Empty string means "use the bundled asset only". */
+    fun getRemoteUrl(c: Context): String {
+        val p = sp(c)
+        return if (p.contains(K_REMOTE_URL)) p.getString(K_REMOTE_URL, "") ?: "" else DEFAULT_REMOTE_URL
+    }
+
+    fun setRemoteUrl(c: Context, url: String) {
+        sp(c).edit().putString(K_REMOTE_URL, url.trim()).apply()
+    }
+
+    fun resetRemoteUrl(c: Context) {
+        sp(c).edit().putString(K_REMOTE_URL, DEFAULT_REMOTE_URL).apply()
+    }
+
+    fun requestReload(c: Context) {
+        sp(c).edit().putBoolean(K_RELOAD, true).apply()
+    }
+
+    fun consumeReloadRequest(c: Context): Boolean {
+        val p = sp(c)
+        if (!p.getBoolean(K_RELOAD, false)) return false
+        p.edit().putBoolean(K_RELOAD, false).apply()
+        return true
+    }
 
     // ---------- Placelock ----------
     fun isPlacelockEnabled(c: Context): Boolean = sp(c).getBoolean(K_PLACELOCK, false)

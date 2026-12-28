@@ -5,9 +5,21 @@ TNW경영아카데미 2027 세무사 객관식 종합반 **수강생 공용** �
 오늘의 강제 숙제를 끝내기 전까지 딴짓 앱을 차단합니다.
 
 - 패키지명: `com.tnw.harucontrol`
+- 버전: **1.1.0** (`versionCode 2`) — **원격 URL 자동 업데이트** 추가
 - 플랫폼: Android 8.0(API 26) 이상, `compileSdk/targetSdk 34`
 - 언어: Kotlin · AndroidX · Material3
 - 개인정보 수집 0건 — 모든 기록은 기기 안(`SharedPreferences`, WebView `localStorage`)에만 저장됩니다.
+
+### 🔄 원격 URL 자동 업데이트 (v1.1.0)
+
+앱을 열 때마다 기본 주소 **`https://enoch4040-hub.github.io/CTA-study/haru-control.html`** 에서
+최신 `하루 통제실` 페이지를 **캐시 우회 쿼리(`?t=…`) + `LOAD_NO_CACHE`** 로 불러옵니다.
+이제 웹 페이지를 수정해 `CTA-study`에 푸시하기만 하면 **APK 재설치 없이** 다음 실행부터 최신판이 뜹니다.
+
+- **오프라인·네트워크 오류·HTTP 오류·SSL 오류·12초 시간 초과** 시 자동으로 내장 `file:///android_asset/index.html`로 폴백 (빈 화면·에러 화면 없음)
+- `window.HaruNative` 브리지와 강제 숙제 자동 동기화 스크립트(`SYNC_JS`)는 **내장 페이지와 신뢰된 HTTPS 호스트 `enoch4040-hub.github.io`에서만** 연결 (다른 원격 주소는 브리지 없이 표시)
+- `Placelock 설정` → **`0. 원격 대시보드 (자동 업데이트)`** 에서 원격 URL 입력·**저장**·**기본값 복원**·**지금 새로고침** 가능 (앞으로 개인 페이지 주소가 바뀌어도 APK 재설치 불필요)
+- 원격 페이지(`https://…`)와 내장 페이지(`file://…`)는 WebView 저장소(origin)가 분리되어 `localStorage` 기록은 각각 따로 저장됩니다. 원격에서 내장으로 폴백된 경우에도 페이지는 정상 동작합니다.
 
 ---
 
@@ -19,7 +31,8 @@ TNW경영아카데미 2027 세무사 객관식 종합반 **수강생 공용** �
 > 이 저장소에 연결된 GitHub 쓰기 권한에 `workflows` 범위가 없어 아직 저장소에 커밋되지 않았습니다.
 > 그 전까지는 아래 **로컬 빌드 APK**를 사용하세요 (같은 Gradle 8.7 / JDK 17 / Android SDK 34 구성으로 빌드 성공).
 >
-> - 파일: `downloads/HaruControl-TNW-debug.apk` (5,655,935 bytes, `com.tnw.harucontrol`, minSdk 26 / targetSdk 34)
+> - 파일: `downloads/HaruControl-TNW-v1.1-auto-update-debug.apk` (v1.1.0 · versionCode 2 · 5,720,011 bytes, `com.tnw.harucontrol`, minSdk 26 / targetSdk 34 · v1.0.0과 동일 debug keystore 서명이라 그대로 덮어쓰기 설치 가능)
+> - 이전 버전: `downloads/HaruControl-TNW-debug.apk` (v1.0.0 · versionCode 1)
 > - 로컬 재현: JDK 17 + Gradle 8.7 + `ANDROID_HOME`(platforms;android-34, build-tools;34.0.0) 설정 후 `gradle assembleDebug`
 > - 워크플로 활성화 방법: `.github/workflows/build-apk.yml` 파일을 저장소에 커밋 (Workflows 쓰기 권한이 있는 연결/토큰으로 `git push`, 또는 GitHub 웹 `Add file → Create new file`에 같은 경로로 내용 붙여넣기). 올라가면 이후 `main` 푸시마다 APK·`latest-build` 릴리스가 자동 갱신됩니다.
 
@@ -97,6 +110,7 @@ TNW경영아카데미 2027 세무사 객관식 종합반 **수강생 공용** �
 ## 5. 내장 하루 통제실 페이지 교체 방법
 
 내장 페이지는 `app/src/main/assets/index.html` 입니다. 현재 `haru-control/index.html` 사본이 들어 있습니다.
+(평소에는 위 **원격 URL 자동 업데이트**가 우선 로드되며, 이 내장 페이지는 오프라인 폴백용입니다.)
 
 웹 미니앱이 업데이트되면:
 
@@ -151,7 +165,7 @@ git push origin main
 
 ```
 app/src/main/java/com/tnw/harucontrol/
-  MainActivity.kt           내장 하루 통제실 WebView + JS Bridge + ⚙/🔒 설정 버튼
+  MainActivity.kt           하루 통제실 WebView(원격 우선 로드 + 오프라인 폴백) + JS Bridge + ⚙/🔒 설정 버튼
   HaruBridge.kt             window.HaruNative 구현
   LockMonitorService.kt     포그라운드 서비스: Wi-Fi/위치 확인(10초), 알림, UsageStats 보조 차단
   AppBlockerService.kt      AccessibilityService: 차단 앱 실행 즉시 BlockActivity로 전환
@@ -159,7 +173,7 @@ app/src/main/java/com/tnw/harucontrol/
   BlockActivity.kt          전체 화면 잠금 화면
   PledgeActivity.kt         긴급 15분 해제 서약(오타 0개, 붙여넣기 차단)
   NoPasteEditText.kt        복사·붙여넣기·자동완성 차단 EditText
-  LockSettingsActivity.kt   권한 온보딩·장소 등록·강제 숙제·허용 앱 설정
+  LockSettingsActivity.kt   원격 대시보드 URL·권한 온보딩·장소 등록·강제 숙제·허용 앱 설정
   LockState.kt              잠금 판정 단일 지점 + 상태 JSON
   Prefs.kt                  SharedPreferences 저장소 (하루 경계 새벽 4시)
   Places.kt                 장소 모델 + Wi-Fi/위치 감지 (프레임워크 LocationManager만 사용)

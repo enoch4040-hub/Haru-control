@@ -43,6 +43,8 @@ class LockSettingsActivity : AppCompatActivity() {
     private lateinit var placelockSwitch: Switch
     private lateinit var pledgeBtn: MaterialButton
     private lateinit var placeStatus: TextView
+    private lateinit var remoteUrlInput: EditText
+    private lateinit var remoteNote: TextView
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -85,6 +87,45 @@ class LockSettingsActivity : AppCompatActivity() {
         statusCard.addView(statusText)
         statusCard.addView(emergencyText, matchWrap(topDp = 6))
         root.addView(statusCard, matchWrap(topDp = 14))
+
+        // 0. Remote dashboard URL (auto-update)
+        val remoteCard = addSection(root, "0. 원격 대시보드 (자동 업데이트)")
+        remoteCard.addView(
+            textView(
+                "앱을 열 때 이 주소에서 최신 '하루 통제실' 페이지를 불러옵니다. 비워 두면 앱에 내장된 페이지를 사용합니다. " +
+                    "오프라인·네트워크 오류·시간 초과(12초) 때는 자동으로 내장 페이지로 열립니다. " +
+                    "잠금 자동 동기화(브리지)는 https://enoch4040-hub.github.io/ 주소에서만 연결됩니다.",
+                13f, false, C.SUB, 1.4f
+            )
+        )
+        remoteUrlInput = EditText(this).apply {
+            hint = Prefs.DEFAULT_REMOTE_URL
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setSingleLine(true)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextColor(C.INK)
+            setHintTextColor(C.SUB)
+            setBackground(roundBg(C.BG, 10f, C.LINE))
+            setPadding(dp(10), dp(10), dp(10), dp(10))
+            setText(Prefs.getRemoteUrl(this@LockSettingsActivity))
+        }
+        remoteCard.addView(remoteUrlInput, matchWrap(topDp = 12))
+
+        val remoteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val saveRemoteBtn = smallButton("저장")
+        saveRemoteBtn.setOnClickListener { saveRemoteUrl(reload = false) }
+        val resetRemoteBtn = smallButton("기본값 복원")
+        resetRemoteBtn.setOnClickListener { restoreDefaultRemoteUrl() }
+        remoteRow.addView(saveRemoteBtn, rowLp(0))
+        remoteRow.addView(resetRemoteBtn, rowLp(8))
+        remoteCard.addView(remoteRow, matchWrap(topDp = 8))
+
+        val refreshBtn = button("🔄 지금 새로고침", filled = true)
+        refreshBtn.setOnClickListener { saveRemoteUrl(reload = true) }
+        remoteCard.addView(refreshBtn, matchWrap(topDp = 8))
+
+        remoteNote = textView("", 13f, false, C.SUB, 1.4f)
+        remoteCard.addView(remoteNote, matchWrap(topDp = 8))
 
         // 1. Permissions
         val permCard = addSection(root, "1. 권한 온보딩 (필수 4가지)")
@@ -221,6 +262,43 @@ class LockSettingsActivity : AppCompatActivity() {
         appListBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         appCard.addView(appListBox, matchWrap(topDp = 8))
         buildAppList()
+    }
+
+    // ---------- Remote dashboard ----------
+    /** Trims and validates the URL field. Returns "" for bundled-only, or null if invalid. */
+    private fun validatedRemoteUrl(raw: String): String? {
+        val v = raw.trim()
+        if (v.isEmpty()) return ""
+        val u = Uri.parse(v)
+        if (u.scheme?.equals("https", ignoreCase = true) != true || u.host.isNullOrBlank()) {
+            toast("https:// 로 시작하는 올바른 주소를 입력해 주세요. (비우면 내장 페이지만 사용)")
+            return null
+        }
+        return v
+    }
+
+    private fun saveRemoteUrl(reload: Boolean) {
+        val v = validatedRemoteUrl(remoteUrlInput.text?.toString() ?: "") ?: return
+        Prefs.setRemoteUrl(this, v)
+        remoteUrlInput.setText(v)
+        if (reload) {
+            Prefs.requestReload(this)
+            toast("최신 페이지를 다시 불러옵니다…")
+            finish()
+        } else {
+            toast(
+                if (v.isEmpty()) "저장했습니다. 내장 페이지만 사용합니다."
+                else "저장했습니다. 하루 통제실로 돌아가면 새 주소로 불러옵니다."
+            )
+            refreshStatus()
+        }
+    }
+
+    private fun restoreDefaultRemoteUrl() {
+        Prefs.resetRemoteUrl(this)
+        remoteUrlInput.setText(Prefs.DEFAULT_REMOTE_URL)
+        toast("기본 주소로 복원했습니다.")
+        refreshStatus()
     }
 
     // ---------- Section helper ----------
@@ -584,6 +662,20 @@ class LockSettingsActivity : AppCompatActivity() {
         } else {
             "하루 통제실 페이지와 자동 동기화되지 않아 수동 모드입니다. 완료로 표시하면 잠금이 즉시 풀립니다. " +
                 "(매일 새벽 4시에 새 날짜로 초기화)"
+        }
+
+        val savedRemote = Prefs.getRemoteUrl(this)
+        remoteNote.text = when {
+            savedRemote.isBlank() ->
+                "현재 설정: 내장 페이지만 사용 (file:///android_asset/index.html)"
+            savedRemote == Prefs.DEFAULT_REMOTE_URL ->
+                "현재 설정: 기본 원격 주소 — 앱을 열 때마다 캐시를 우회해 최신판을 불러옵니다."
+            savedRemote.startsWith("https://", ignoreCase = true) ->
+                "현재 설정: 사용자 지정 원격 주소" +
+                    if (Uri.parse(savedRemote).host?.equals("enoch4040-hub.github.io", ignoreCase = true) == true)
+                        " (잠금 자동 동기화 연결됨)"
+                    else " (잠금 자동 동기화 브리지는 연결되지 않음)"
+            else -> "현재 설정: 잘못된 주소라 내장 페이지를 사용합니다."
         }
 
         placelockSwitch.isChecked = enabled
