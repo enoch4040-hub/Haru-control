@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">하루 통제실</string>
+    <string name="accessibility_label">하루 통제실 앱 차단 (Placelock)</string>
+    <string name="accessibility_description">Placelock 잠금 중에 허용 목록에 없는 앱이 열리면 즉시 잠금 화면으로 막습니다.</string>
+</resources>

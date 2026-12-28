@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>하루 통제실</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --text:#16181d; --sub:#555c69; --line:#d0d5dd;
+  --accent:#1f5fd1; --accent-text:#ffffff; --soft:#e8effc;
+  --ok:#1a7f4b; --bad:#b9322b; --warn:#a84b06; --on-alert:#ffffff; --track:#e3e6ec;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101216; --card:#1a1d24; --text:#eceef2; --sub:#a3abb9; --line:#39404c;
+    --accent:#7aa7ff; --accent-text:#0b1220; --soft:#1c2740;
+    --ok:#4cc38a; --bad:#ff8078; --warn:#f0a44b; --on-alert:#101216; --track:#2a2f39;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 14px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:18px;margin:0}
+h2{font-size:14px;margin:0 0 10px;color:var(--sub);font-weight:600;display:flex;align-items:center;gap:8px}
+h3{font-size:14px;margin:22px 0 8px;color:var(--sub);font-weight:700;display:flex;align-items:center;gap:8px;
+  border-top:1px solid var(--line);padding-top:14px}
+section,header{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);
+  padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+input[type=text],input[type=date],input[type=time],select,textarea{min-height:52px;border-radius:12px;
+  border:1px solid var(--line);background:var(--bg);padding:0 12px;width:100%;min-width:0}
+textarea{padding:10px 12px;resize:vertical;min-height:64px;display:block}
+select{width:auto;max-width:100%}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center}
+.row>input[type=text]{flex:1}
+.col{display:flex;flex-direction:column;gap:8px}
+.sub{color:var(--sub);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.badge{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--sub);font-weight:500}
+.right{margin-left:auto}
+.wide{width:100%;margin-top:8px}
+p{margin:0}
+
+/* 머리 */
+.dday{display:flex;align-items:baseline;gap:12px;margin-top:8px}
+.dday .big{font-size:44px;font-weight:800;line-height:1.1}
+.dday .small{color:var(--sub);font-size:15px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.chip{min-height:48px;font-weight:800;border-width:2px;font-size:15px;line-height:1.25;padding:4px 8px}
+.chip.bad{background:var(--bad);border-color:var(--bad);color:var(--on-alert)}
+.chip.warn{background:var(--warn);border-color:var(--warn);color:var(--on-alert)}
+#holdPanel{margin-top:10px}
+
+/* 승리 조건 */
+.slot{border:2px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.slot.full{border-style:solid;border-color:var(--ok)}
+.slot .t{font-weight:800;display:flex;gap:8px;align-items:center}
+.slot .t i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);
+  display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+.slot.full .t i{background:var(--ok);border-color:var(--ok);color:var(--on-alert)}
+.slot .body{margin-top:8px}
+.victory{background:var(--ok);color:var(--on-alert);border-radius:12px;padding:12px;font-weight:800;font-size:18px;overflow-wrap:anywhere}
+.out{overflow-wrap:anywhere;white-space:pre-wrap}
+.small-btn{min-height:44px;padding:0 12px;flex:none}
+
+/* 활성 블록 */
+#blockLine{font-size:20px;font-weight:800;line-height:1.3}
+#ruleLine{margin-top:4px;font-weight:600}
+#deviceLine{margin-top:6px;font-size:14px;color:var(--sub)}
+#deviceLine b{color:var(--text)}
+#blockStatus{margin:8px 0 0;font-size:14px;color:var(--sub)}
+#timer{font-size:48px;font-weight:700;text-align:center;line-height:1.2;margin-top:10px}
+#timerMsg{text-align:center;min-height:24px;margin:4px 0 12px}
+#seatBtn{width:100%;min-height:88px;font-size:22px;font-weight:800;border:0;
+  background:var(--accent);color:var(--accent-text);border-radius:16px}
+#seatBtn.running{background:var(--card);color:var(--text);border:2px solid var(--accent)}
+#discardBtn{width:100%;margin-top:8px;color:var(--bad)}
+#friction{border:2px solid var(--bad);border-radius:12px;padding:12px;margin-top:8px}
+#friction .warn-t{font-weight:800;color:var(--bad);font-size:18px}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.meters div{background:var(--bg);border-radius:10px;padding:8px 4px}
+.meters b{display:block;font-size:18px}
+.meters span{font-size:12px;color:var(--sub)}
+.mom{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.mom button{min-height:64px;font-size:17px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+.mom button small{font-size:11px;font-weight:600;color:var(--sub)}
+#momCount{text-align:center;margin-top:6px}
+
+/* 기출 */
+.subject{font-size:30px;font-weight:800;line-height:1.2}
+.dots{display:flex;gap:6px;margin:12px 0}
+.dots i{flex:1;height:14px;border-radius:7px;background:var(--track)}
+.dots i.o{background:var(--ok)} .dots i.x{background:var(--bad)}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ox button{min-height:76px;font-size:20px;font-weight:700}
+.ox .o{border-color:var(--ok);color:var(--ok)} .ox .x{border-color:var(--bad);color:var(--bad)}
+
+/* 목록 공통 */
+ul{list-style:none;margin:0;padding:0}
+li.item{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+li.item:first-child{border-top:0}
+li.item .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+li.item.done .txt{color:var(--sub);text-decoration:line-through}
+.chk{min-height:44px;min-width:44px;padding:0;font-size:20px;flex:none}
+.chk.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.del{min-height:44px;min-width:44px;padding:0 10px;color:var(--sub);flex:none}
+.late{color:var(--warn);font-weight:700}
+.tag{font-size:12px;background:var(--soft);border-radius:6px;padding:2px 6px;flex:none}
+.time{width:52px;flex:none}
+.edit li.item{flex-wrap:wrap}
+.edit input[type=time]{width:120px;flex:none}
+
+/* 막대 */
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--sub);border-radius:5px}
+.stat{padding:8px 0}
+.stat .head{display:flex;justify-content:space-between;gap:8px}
+.stat.next .name{font-weight:800}
+.stat.next .bar i{background:var(--accent)}
+.day{padding:8px 0;border-top:1px solid var(--line)}
+.day.today{font-weight:700}
+.day.today .bar i{background:var(--accent)}
+
+/* 서랍 */
+details>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--sub)}
+label.f{display:block;margin:12px 0 4px;font-size:14px;color:var(--sub)}
+.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.seg button{min-height:44px;padding:0}
+.seg button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:700}
+
+/* 전면·바 */
+#overlay{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
+#overlay .in{max-width:520px;margin:0 auto}
+#ovTitle{font-size:22px;font-weight:800}
+#ovClock{font-size:72px;font-weight:800;text-align:center;line-height:1.2;margin:10px 0}
+#returnBar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--warn);
+  padding:10px 12px calc(14px + env(safe-area-inset-bottom));z-index:10}
+#returnBar .in{max-width:520px;margin:0 auto}
+#returnBar .btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#returnBar button{padding:0 4px;font-weight:700;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);
+  padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;
+  max-width:90vw;text-align:center;z-index:30}
+#toast.show{opacity:1}
+
+/* TRPG 출정 */
+#trpgSec{border:2px solid var(--accent);background:linear-gradient(180deg,var(--soft),var(--card) 130px)}
+.trpg-title{font-size:21px;font-weight:800;line-height:1.3}
+.trpg-sub{margin-top:2px}
+.incident{margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.incident .t{font-weight:800;font-size:16px;overflow-wrap:anywhere}
+.incident .x{margin-top:4px;font-size:15px;overflow-wrap:anywhere}
+#trpgSched{margin-top:8px;font-size:14px;color:var(--sub);overflow-wrap:anywhere}
+#trpgSched b{color:var(--text);font-weight:700}
+#trpgBadge{width:100%;min-height:48px;margin-top:10px;font-weight:800;text-align:left;border-color:var(--accent);background:var(--soft);display:flex;align-items:center;gap:8px}
+#trpgBadge .right{color:var(--sub);font-weight:600;font-size:13px}
+#trpgGuide{margin-top:6px}
+.trpg-ask{margin:12px 0 8px;font-weight:800;font-size:16px}
+.trpg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trpg-grid button{min-height:76px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;padding:8px 12px}
+.trpg-grid button .n{font-weight:800;font-size:15px}
+.trpg-grid button .d{font-size:12px;color:var(--sub);line-height:1.3;font-weight:500}
+.trpg-grid button.on{border:2px solid var(--accent);background:var(--soft)}
+#trpgRec{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+
+/* 선택과목 스위치 · 공용 */
+.course-line{margin-top:2px;font-size:13px}
+.choice-row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.choice-row .lbl{font-size:13px;color:var(--sub);font-weight:700;flex:none}
+.choice-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1;min-width:0}
+.choice-seg button{min-height:44px;padding:0 4px;font-size:14px;font-weight:700}
+.choice-seg button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+
+/* 🔒 오늘의 강제 숙제 */
+#overdueBanner{display:block;width:100%;text-align:left;border:0;border-radius:14px;background:var(--bad);color:var(--on-alert);
+  padding:14px 16px;margin:0 0 12px;font-weight:800;font-size:17px;line-height:1.35;min-height:52px}
+#overdueBanner small{display:block;font-weight:600;font-size:13px;margin-top:3px}
+#hwSec{border:2px solid var(--warn)}
+.hw-carry{border:2px solid var(--bad);border-radius:12px;padding:10px;margin-top:10px}
+.hw-carry .t{font-weight:800;color:var(--bad)}
+.hw-day{margin-top:12px;font-weight:800;font-size:14px}
+.hw-item{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--bg)}
+.hw-item.done{border-color:var(--ok)}
+.hw-item .top{display:flex;gap:8px;align-items:flex-start}
+.hw-item .tg{font-size:11px;background:var(--soft);border-radius:6px;padding:2px 6px;flex:none;margin-top:2px}
+.hw-item .ttl{flex:1;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.hw-item .ttl small{display:block;font-weight:500;color:var(--sub);font-size:12px;margin-top:2px}
+.hw-item .proof-ok{color:var(--ok);font-weight:700;font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+.hw-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hw-form .fw{display:flex;flex-direction:column;gap:4px}
+.hw-form .fl{font-size:12px;color:var(--sub);font-weight:700}
+.hw-form input{min-height:44px;width:100%;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-width:0}
+.hw-form .acts{display:flex;gap:6px}
+.hw-form .acts button{flex:1;min-height:44px;font-weight:700}
+.hw-custom{margin-top:14px;border-top:1px dashed var(--line);padding-top:2px}
+.hw-custom-add{display:flex;gap:6px;margin-top:8px}
+.hw-custom-add input{flex:1;min-width:0}
+#hwClose{width:100%;margin-top:14px;min-height:60px;font-size:17px;font-weight:800;border:0;border-radius:14px;background:var(--ok);color:var(--on-alert)}
+#hwClose:disabled{background:var(--track);color:var(--sub);opacity:1}
+#hwClosedBanner{background:var(--ok);color:var(--on-alert);border-radius:12px;padding:12px;font-weight:800;font-size:17px;margin-top:12px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+
+<button type="button" id="overdueBanner" hidden></button>
+
+<section id="trpgSec" aria-label="아침 출정">
+  <div class="trpg-title">⚔️ 《TNW 출정》</div>
+  <div class="sub trpg-sub">TNW경영아카데미 2027 세무사 객관식 종합반 · 아침 출정 · <span class="num" id="trpgDate"></span></div>
+  <div id="trpgIncident" class="incident"></div>
+  <div id="trpgSched"></div>
+  <div id="trpgReport">
+    <p class="trpg-ask" id="trpgAsk">숫자 하나로 보고하라, 출정자!</p>
+    <div class="trpg-grid" id="trpgGrid" role="group" aria-label="출정 상태 4선택"></div>
+  </div>
+  <div id="trpgRec" hidden></div>
+  <button type="button" id="trpgBadge" hidden aria-expanded="false"></button>
+  <p id="trpgGuide" class="sub" hidden></p>
+</section>
+
+<header>
+  <div class="row"><h1>하루 통제실</h1><span class="sub right num" id="dateText"></span></div>
+  <p class="sub course-line">TNW경영아카데미 2027 세무사 객관식 종합반 · 수강생 공용</p>
+  <div class="choice-row">
+    <span class="lbl">선택과목</span>
+    <div class="choice-seg" id="choiceSeg" role="group" aria-label="선택과목 전환"></div>
+  </div>
+  <div class="dday"><span class="big num" id="ddayBig"></span><span class="small num" id="ddaySmall"></span></div>
+  <div class="chips">
+    <button type="button" class="chip num" id="chipWrong"></button>
+    <button type="button" class="chip num" id="chipHold"></button>
+  </div>
+  <div id="holdPanel" hidden></div>
+</header>
+
+<section id="hwSec" aria-label="오늘의 강제 숙제">
+  <h2 id="hwTitle">🔒 오늘의 강제 숙제</h2>
+  <div id="hwBody"></div>
+  <button type="button" id="hwClose" disabled>🔒 오늘 마감 (승리)</button>
+  <div id="hwClosedBanner" hidden></div>
+</section>
+
+<section id="winSec" aria-label="오늘의 승리 조건">
+  <h2 id="winTitle">🏆 오늘의 승리 조건</h2>
+  <div id="winBody"></div>
+</section>
+
+<section id="blockSec" aria-label="지금 활성 블록">
+  <div id="blockLine" class="num"></div>
+  <div id="ruleLine"></div>
+  <div id="deviceLine"></div>
+  <p id="blockStatus" class="num"></p>
+  <div id="timer" class="num">0:00:00</div>
+  <div id="timerMsg" class="sub"></div>
+  <button id="seatBtn" type="button">⚔️ 던전 입장 (일단 5분)</button>
+  <div id="friction" hidden></div>
+  <button id="discardBtn" type="button" hidden>이 세션 버리기</button>
+  <div class="meters">
+    <div><b class="num" id="mFirst">–</b><span>첫 착석</span></div>
+    <div><b class="num" id="mFocus">0분</b><span>오늘 집중(이탈 제외)</span></div>
+    <div><b class="num" id="mCount">0</b><span class="num" id="mEmpty">착석 · 헛착석 0</span></div>
+  </div>
+  <div class="mom">
+    <button type="button" id="momCruise">🔥 순항<small>조용히 기록</small></button>
+    <button type="button" id="momBreak">⚡ 끊김<small>10분 복귀</small></button>
+    <button type="button" id="momDrain">🛌 방전<small>HP 회복</small></button>
+  </div>
+  <div id="momCount" class="sub num"></div>
+</section>
+
+<section aria-label="기출 10문제">
+  <h2>⚔️ 앉자마자 기출 10문제</h2>
+  <div id="quizBody"></div>
+</section>
+
+<section aria-label="잡일 서랍">
+  <details id="drawer">
+    <summary>잡일 서랍</summary>
+    <p class="sub">여기 있는 것은 승리 조건·진도에 반영되지 않습니다.</p>
+
+    <h3>하루 뼈대 <span class="badge" id="skelEx">예시</span>
+      <button class="right small-btn" id="skelEdit" type="button">고치기</button></h3>
+    <div id="skelWrap"><ul id="skelList"></ul></div>
+    <button class="wide" id="skelAdd" type="button" hidden>+ 줄 추가</button>
+
+    <h3>생각 주차장</h3>
+    <form class="row" id="parkForm">
+      <input type="text" id="parkInput" maxlength="200" placeholder="떠오른 생각을 여기 세워 두기" autocomplete="off">
+      <button type="submit">적기</button>
+    </form>
+    <ul id="parkList" style="margin-top:8px"></ul>
+    <button class="wide" id="parkClear" type="button" hidden>끝낸 것 비우기</button>
+
+    <h3>도구 금고</h3>
+    <form class="row" id="vaultForm">
+      <input type="text" id="vaultInput" maxlength="200" placeholder="만들고 싶은 도구 아이디어" autocomplete="off">
+      <button type="submit">넣기</button>
+    </form>
+    <p class="sub num" id="vaultInfo" style="margin-top:10px"></p>
+    <ul id="vaultList"></ul>
+
+    <h3>과목별 기출 정답률</h3>
+    <div id="statList"></div>
+
+    <h3>👹 망각 몬스터 목록</h3>
+    <ul id="wrongList"></ul>
+
+    <h3>최근 7일</h3>
+    <div id="weekList"></div>
+
+    <h3>보충 기출 (강점 과목)</h3>
+    <details>
+      <summary>필요할 때만 열기</summary>
+      <div id="suppBody"></div>
+    </details>
+
+    <h3>공용 버전 안내</h3>
+    <p class="sub">TNW경영아카데미 2027 세무사 객관식 종합반 수강생 공용 버전입니다. 파일을 받은 수강생은 각자 기기에서 열어 쓰면 기록이 그 기기의 저장 공간에 따로 저장됩니다. 선택과목(행정소송법·상법·민법)은 화면 위쪽 스위치에서 바꾸며, 바꾸면 TNW 시간표와 오늘의 강제 숙제 과목이 자동으로 따라 바뀝니다.</p>
+    <p class="sub" style="margin-top:6px">강제 숙제는 TNW 시간표와 날짜로 매일 3~4건 자동 배정됩니다. 배정된 강제 숙제는 삭제·건너뛰기가 없고, 증빙 입력을 통과해야 완료되며, 전부 완료해야 <b>오늘 마감(승리)</b> 버튼이 열립니다. 못 한 날은 다음 날 <b>🚨 밀린 강제 숙제</b>로 이월·누적됩니다.</p>
+
+    <h3>설정</h3>
+    <label class="f" for="exam1">1차 시험일</label>
+    <input type="date" id="exam1">
+    <label class="f" for="exam2">2차 시험일</label>
+    <input type="date" id="exam2">
+    <div id="confList"></div>
+    <label class="f">백업</label>
+    <div class="row">
+      <button type="button" id="exportBtn" style="flex:1">내보내기</button>
+      <button type="button" id="importBtn" style="flex:1">가져오기</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <div id="importConfirm" hidden>
+      <p class="sub" id="importMsg" style="margin:10px 0 6px"></p>
+      <div class="row">
+        <button type="button" id="importYes" style="flex:1;color:var(--bad)">덮어쓰기</button>
+        <button type="button" id="importNo" style="flex:1">취소</button>
+      </div>
+    </div>
+  </details>
+</section>
+
+</main>
+
+<div id="returnBar" hidden><div class="in">
+  <div id="returnMsg" class="num" style="font-weight:700"></div>
+  <div class="btns">
+    <button type="button" id="retStudy">공부 계속</button>
+    <button type="button" id="retDistract">딴짓 → 10분 마이크로</button>
+    <button type="button" id="retAfk">자리비움</button>
+  </div>
+</div></div>
+<div id="overlay" hidden><div class="in" id="ovBody"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const KEY = 'haru-control-v2', KEY_V1 = 'haru-control-v1';
+const DAY_SHIFT = 4 * 3600 * 1000;            // 하루는 새벽 4시에 넘어간다
+const AWAY_MS = 2 * 60000, MICRO_MS = 10 * 60000, REC_MS = 15 * 60000;
+const BASE_CORE = [['tax','세법학개론'],['fin','재정학']];                     // 자동 기출 대상(고정)
+const STRONG = [['acc','재무회계'],['cost','원가관리회계']];                   // 강점: 자동 출제 제외
+const CHOICES = [['adm','행정소송법'],['corp','상법'],['civil','민법']];       // 선택과목 스위치
+const CHOICE_LABEL = { adm:'행정소송법(전효진)', corp:'상법(정인환)', civil:'민법(김춘환)' };
+const ALL = BASE_CORE.concat(STRONG, CHOICES);                                // 7과목
+const SUBJ_NAME = Object.fromEntries(ALL);
+function coreList(){ return BASE_CORE.concat([[S.choice, SUBJ_NAME[S.choice]]]); }          // 자동 기출 대상: 세법·재정학·선택과목
+function allList(){ const others = CHOICES.filter(c => c[0] !== S.choice); return BASE_CORE.concat([[S.choice, SUBJ_NAME[S.choice]]], STRONG, others); }
+function statsList(){
+  const out = coreList().concat(STRONG);
+  for (const [id, name] of CHOICES) if (id !== S.choice && S.answers.some(a => a.s === id)) out.push([id, name]);
+  return out;
+}
+const WD = ['일','월','화','수','목','금','토'];
+const $ = id => document.getElementById(id);
+
+/* ---------- 시간표 (TNW경영아카데미 2027대비 세무사 객관식 종합반, 2026-12-28 확인. 오전/오후 구분만) ---------- */
+const SCHED_START = '2026-12-28';
+const BLOCK = {
+  T:{label:'객)세법(정우승)', s:'tax'}, F:{label:'객)재정학', s:'fin'},
+  R:{label:'객)재무회계', s:'acc'}, C:{label:'객)원가', s:'cost'}
+};
+// 선택과목 슬롯: A = 선택과목 오전 슬롯(선택과목 스위치 연동), B = 회사법(정) 오후 슬롯(상법 선택 시에만 수업)
+function blockOf(code, choice){
+  const ch = choice || S.choice;
+  if (code === 'A') return {label: CHOICE_LABEL[ch], s: ch};
+  if (code === 'B') return ch === 'corp' ? {label:'상법(정인환)', s:'corp'} : null;
+  return BLOCK[code] || null;
+}
+// 하루 2글자(오전·오후). '-' 수업 없음, 'H' 구정연휴, 'A' 선택과목, 'B' 회사법(정)(상법 선택 시)
+const SCHED = [
+  'T-T-T-RTRTRT--',   // 3주 12-28~01-03
+  'T-T-TFTFRTRT--',   // 4주 01-04~01-10
+  'T-T-TFTFRTRT--',   // 5주 01-11~01-17
+  'T-TFTFTFRFR---',   // 6주 01-18~01-24
+  'C-CFAFAFRFR---',   // 7주 01-25~01-31
+  'C-CFAFAFRFHHHH',   // 8주 02-01~02-07
+  'HHHHAFAFRFR---',   // 9주 02-08~02-14
+  'CBCBA-RARBR---',   // 10주 02-15~02-21
+  'CBCBACACRBR---',   // 11주 02-22~02-28
+  'CBCBCB-B'          // 12주 03-01~03-04
+].join('');
+const RULE = {
+  tax:'인출 → 기출 풀이 → 오답교정', fin:'인출 → 기출 풀이 → 오답교정',
+  adm:'조문·판례 인출 1개', corp:'조문·판례 인출 1개', civil:'조문·판례 인출 1개',
+  acc:'강점 과목 — 수업 핵심 논점 1개만(반복 숙제 금지)', cost:'강점 과목 — 수업 핵심 논점 1개만(반복 숙제 금지)',
+  self:'오늘의 승리 조건부터'
+};
+
+/* ---------- 날짜 ---------- */
+const p2 = n => String(n).padStart(2, '0');
+function dayKey(ts){ const d = new Date(ts - DAY_SHIFT); return d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()); }
+function today(){ return dayKey(Date.now()); }
+function keyUTC(k){ const [y,m,d] = k.split('-').map(Number); return Date.UTC(y, m-1, d); }
+function diffDays(from, to){ return Math.round((keyUTC(to) - keyUTC(from)) / 86400000); }
+function addDays(k, n){ const d = new Date(keyUTC(k) + n*86400000); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth()+1) + '-' + p2(d.getUTCDate()); }
+function md(k){ const d = new Date(keyUTC(k)); return (d.getUTCMonth()+1) + '/' + d.getUTCDate() + '(' + WD[d.getUTCDay()] + ')'; }
+function hm(ts){ const d = new Date(ts); return p2(d.getHours()) + ':' + p2(d.getMinutes()); }
+function dayMin(s){ const [h,m] = s.split(':').map(Number); return (h*60 + m - 240 + 1440) % 1440; }
+function durText(ms){ const m = Math.floor(ms/60000), h = Math.floor(m/60); return h ? h + '시간 ' + (m%60) + '분' : m + '분'; }
+function clock(ms){ const s = Math.max(0, Math.ceil(ms/1000)); return Math.floor(s/60) + ':' + p2(s%60); }
+function slotOf(ts){ const h = new Date(ts).getHours(); return (h >= 12 || h < 4) ? 1 : 0; }   // 정오 기준. 새벽 4시 전은 전날 오후
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function activeBlock(ts){
+  const day = dayKey(ts), slot = slotOf(ts), i = diffDays(SCHED_START, day), ap = slot ? '오후' : '오전';
+  if (i < 0 || i * 2 >= SCHED.length) return {s:null, cls:false, text:'▶ ' + md(day) + ' · 시간표 기간 아님 — 자습'};
+  const c = SCHED[i*2 + slot];
+  if (c === 'H') return {s:null, cls:false, text:'▶ ' + md(day) + ' ' + ap + ' · 구정연휴 — 자습 블록'};
+  const b = blockOf(c);
+  if (!b) return {s:null, cls:false, text:'▶ ' + md(day) + ' ' + ap + ' · 자습 블록'};
+  return {s:b.s, cls:true, text:'▶ ' + md(day) + ' ' + ap + ' · ' + b.label};
+}
+
+/* ---------- 상태 ---------- */
+function defaults(){
+  return {
+    v: 2, exam1: '2027-04-24', exam2: '2027-07-24', firstDay: today(), choice: 'adm',
+    hw: {done:{}, custom:{}, closed:{}},
+    conf: {}, running: null, sessions: [], answers: [], picks: {}, quiz: null, supp: null,
+    wrongs: [], wins: {}, outputs: [], momentum: {}, micros: [], micro: null, rec: null,
+    skelExample: true, skelChecks: {},
+    trpg: {choice: {}, incident: {}},
+    skel: [
+      {id:'s1', time:'07:00', name:'기상'},
+      {id:'seat', time:'09:00', name:'첫 착석', seat:true},
+      {id:'s3', time:'12:30', name:'점심'},
+      {id:'s4', time:'18:00', name:'몸 움직이기'},
+      {id:'s5', time:'22:30', name:'내일의 승리 조건 정하기'},
+      {id:'s6', time:'23:30', name:'눕기'}
+    ],
+    parking: [], vault: [{id:'v0', text:'이 앱 개선', t: Date.now()}]
+  };
+}
+function normalize(o){
+  const d = defaults();
+  if (!o || typeof o !== 'object') return d;
+  const s = Object.assign(d, o); s.v = 2;
+  for (const k of ['sessions','answers','wrongs','outputs','micros','skel','parking','vault']) if (!Array.isArray(s[k])) s[k] = defaults()[k];
+  for (const k of ['conf','picks','wins','momentum','skelChecks']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+  if (!CHOICE_LABEL[s.choice]) s.choice = 'adm';
+  if (!s.hw || typeof s.hw !== 'object') s.hw = {done:{}, custom:{}, closed:{}};
+  for (const k of ['done','custom','closed']) if (!s.hw[k] || typeof s.hw[k] !== 'object') s.hw[k] = {};
+  const hwKeep = addDays(today(), -60);
+  for (const k of Object.keys(s.hw.done)) if (!/^\d{4}-\d{2}-\d{2}\|/.test(k) || k.slice(0, 10) < hwKeep) delete s.hw.done[k];
+  for (const k of Object.keys(s.hw.custom)) if (!isDate(k) || k < hwKeep || !Array.isArray(s.hw.custom[k])) delete s.hw.custom[k];
+  for (const k of Object.keys(s.hw.closed)) if (!isDate(k) || k < hwKeep) delete s.hw.closed[k];
+  if (!s.trpg || typeof s.trpg !== 'object') s.trpg = {choice:{}, incident:{}};
+  if (!s.trpg.choice || typeof s.trpg.choice !== 'object') s.trpg.choice = {};
+  if (!s.trpg.incident || typeof s.trpg.incident !== 'object') s.trpg.incident = {};
+  const trpgKeep = addDays(today(), -30);
+  for (const k of Object.keys(s.trpg.choice)) if (!isDate(k) || k < trpgKeep || !/^[1-4]$/.test(s.trpg.choice[k])) delete s.trpg.choice[k];
+  for (const k of Object.keys(s.trpg.incident)) if (!isDate(k) || k < trpgKeep || typeof s.trpg.incident[k] !== 'string') delete s.trpg.incident[k];
+  if (!isDate(s.exam1)) s.exam1 = '2027-04-24';
+  if (!isDate(s.exam2)) s.exam2 = '2027-07-24';
+  if (!isDate(s.firstDay)) s.firstDay = today();
+  s.answers = s.answers.filter(a => a && SUBJ_NAME[a.s]);
+  s.wrongs = s.wrongs.filter(w => w && SUBJ_NAME[w.s]);
+  for (const x of s.sessions) if (typeof x.ms !== 'number') x.ms = x.end - x.start;
+  const r = s.running;
+  if (r && typeof r.start !== 'number') s.running = null;
+  else if (r){ if (typeof r.away !== 'number') r.away = 0; if (typeof r.lastSeen !== 'number') r.lastSeen = Date.now(); }
+  for (const k of ['quiz','supp']) if (s[k] && (!SUBJ_NAME[s[k].subj] || !Array.isArray(s[k].cur))) s[k] = null;
+  if (s.micro && typeof s.micro.start !== 'number') s.micro = null;
+  if (s.rec && typeof s.rec.start !== 'number') s.rec = null;
+  if (!s.skel.some(x => x.seat)) s.skel.push({id:'seat', time:'09:00', name:'첫 착석', seat:true});
+  return s;
+}
+function migrateV1(){
+  const s = defaults();
+  try {
+    const o = JSON.parse(localStorage.getItem(KEY_V1));
+    if (o && typeof o === 'object'){
+      if (Array.isArray(o.sessions)) s.sessions = o.sessions.filter(x => x && typeof x.start === 'number' && typeof x.end === 'number')
+        .map(x => ({day: x.day || dayKey(x.start), start: x.start, end: x.end, ms: x.end - x.start, empty: false}));
+      if (Array.isArray(o.answers)) s.answers = o.answers.filter(a => a && SUBJ_NAME[a.s]);   // 삭제된 과목 기록은 버림
+      if (o.conf && typeof o.conf === 'object') for (const [id] of ALL) if (o.conf[id]) s.conf[id] = o.conf[id];
+    }
+  } catch (e) {}
+  return s;
+}
+let S;
+try {
+  const raw = localStorage.getItem(KEY);
+  S = raw ? normalize(JSON.parse(raw)) : migrateV1();
+} catch (e) { S = defaults(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장하지 못했어요. 저장 공간을 확인하세요.'); } }
+
+/* ---------- 도우미 ---------- */
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  if (props) for (const k in props){
+    if (k === 'text') n.textContent = props[k];
+    else if (k === 'on') for (const ev in props.on) n.addEventListener(ev, props.on[ev]);
+    else if (k === 'cls') n.className = props[k];
+    else n.setAttribute(k, props[k]);
+  }
+  for (const c of kids) if (c) n.append(c);
+  return n;
+}
+function subjSelect(list, cur, label){
+  const sel = el('select', {'aria-label': label || '과목'});
+  for (const [id, name] of list){ const o = el('option', {value: id, text: name}); if (id === cur) o.selected = true; sel.append(o); }
+  return sel;
+}
+let toastT;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ---------- 집계: 시간은 계기, 산출물만 진도 ---------- */
+function runningDay(){ return S.running ? dayKey(S.running.start) : null; }
+function honestMs(){
+  const r = S.running; if (!r) return 0;
+  const now = Date.now();
+  let ms = now - r.start - r.away;
+  if (S.rec) ms -= now - S.rec.start;                                   // 회복 중인 시간은 집중이 아님
+  else if (now - r.lastSeen >= AWAY_MS || document.hidden) ms -= now - r.lastSeen;   // 아직 정산 전인 이탈
+  return Math.max(0, ms);
+}
+function firstSeat(day){
+  let t = Infinity;
+  for (const s of S.sessions) if (s.day === day && s.start < t) t = s.start;
+  if (runningDay() === day && S.running.start < t) t = S.running.start;
+  return t === Infinity ? null : t;
+}
+function focusMs(day){
+  let ms = 0;
+  for (const s of S.sessions) if (s.day === day) ms += s.ms;
+  if (runningDay() === day) ms += honestMs();
+  return ms;
+}
+function fixesOn(day){ return S.wrongs.filter(w => w.solvedAt && w.solvedDay === day); }
+function slots(day){ const w = S.wins[day] || {}; return [!!w.point, fixesOn(day).length > 0, !!w.recall]; }
+function slotCount(day){ return slots(day).filter(Boolean).length; }
+function extraOutputs(day){ return S.outputs.filter(o => o.day === day); }
+function outputCount(day){ return slotCount(day) + Math.max(0, fixesOn(day).length - 1) + extraOutputs(day).length; }
+function blockHasOutput(){
+  const t = today(), sl = slotOf(Date.now()), w = S.wins[t] || {}, ts = [];
+  if (w.point) ts.push(w.point.t); if (w.recall) ts.push(w.recall.t);
+  for (const x of fixesOn(t)) ts.push(x.solvedAt);
+  for (const o of extraOutputs(t)) ts.push(o.t);
+  return ts.some(x => dayKey(x) === t && slotOf(x) === sl);
+}
+function unresolved(){ return S.wrongs.filter(w => !w.solvedAt); }
+function holds(){
+  const t = today(), out = [];
+  for (let i = 1; i <= 7; i++){ const d = addDays(t, -i); if (d >= S.firstDay && slotCount(d) < 3) out.push(d); }
+  return out;
+}
+function mom(day){ return S.momentum[day] || (S.momentum[day] = {cruise:0, brk:0, drain:0}); }
+
+function ranked(){
+  return coreList().map(([id, name], i) => {
+    const all = S.answers.filter(a => a.s === id), last = all.slice(-30);
+    const n = last.length, c = last.filter(a => a.ok).length;
+    const conf = Math.min(5, Math.max(1, Number(S.conf[id]) || 3));
+    return { id, name, i, n, c, est: (c + (0.4 + 0.1*conf) * (30 - n)) / 30, lastT: all.length ? all[all.length-1].t : 0 };
+  }).sort((a, b) => Math.abs(a.est - b.est) > 1e-9 ? a.est - b.est : (a.lastT - b.lastT) || (a.i - b.i));
+}
+function pick(day){
+  const r = ranked();
+  const prev = Object.keys(S.picks).filter(d => d < day).sort().slice(-3);
+  return (prev.length === 3 && prev.every(d => S.picks[d] === r[0].id)) ? r[1] : r[0];
+}
+function nextPick(){ const t = today(); return S.picks[t] ? pick(addDays(t, 1)) : pick(t); }
+
+/* ---------- 1. 머리 + 경고 칩 ---------- */
+let holdOpen = false, payDay = null;
+function ddLabel(n){ return n === 0 ? 'D-DAY' : 'D-' + n; }
+function renderHeaderChoice(){
+  const seg = $('choiceSeg'); seg.replaceChildren();
+  for (const [id, name] of CHOICES){
+    const on = S.choice === id;
+    seg.append(el('button', {type:'button', cls: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', text:name,
+      on:{click: () => setChoice(id)}}));
+  }
+}
+function setChoice(id){
+  if (!CHOICE_LABEL[id] || S.choice === id) return;
+  S.choice = id; hwFormKey = null; save(); renderAll();
+  toast('선택과목: ' + SUBJ_NAME[id] + ' — 시간표와 강제 숙제에 반영');
+}
+function renderHead(){
+  renderHeaderChoice();
+  const t = today(), d = new Date(keyUTC(t));
+  $('dateText').textContent = d.getUTCFullYear() + '년 ' + (d.getUTCMonth()+1) + '월 ' + d.getUTCDate() + '일 (' + WD[d.getUTCDay()] + ')';
+  const d1 = diffDays(t, S.exam1), d2 = diffDays(t, S.exam2);
+  if (d1 >= 0){ $('ddayBig').textContent = '1차 ' + ddLabel(d1); $('ddaySmall').textContent = d2 >= 0 ? '2차 ' + ddLabel(d2) : ''; }
+  else if (d2 >= 0){ $('ddayBig').textContent = '2차 ' + ddLabel(d2); $('ddaySmall').textContent = '1차 종료'; }
+  else { $('ddayBig').textContent = '시험 종료'; $('ddaySmall').textContent = ''; }
+  const nw = unresolved().length, hs = holds();
+  $('chipWrong').textContent = '👹 망각 몬스터 ' + nw; $('chipWrong').classList.toggle('bad', nw > 0);
+  $('chipHold').textContent = '⚠️ 밀린 던전 ' + hs.length; $('chipHold').classList.toggle('warn', hs.length > 0);
+  $('chipHold').setAttribute('aria-expanded', holdOpen ? 'true' : 'false');
+  const hp = $('holdPanel'); hp.hidden = !holdOpen; hp.replaceChildren();
+  if (holdOpen){
+    if (!hs.length) hp.append(el('p', {cls:'sub', text:'최근 7일에 밀린 던전이 없습니다.'}));
+    const names = ['실제 진도', '망각 몬스터 처치', '백지 인출'], ul = el('ul');
+    for (const d0 of hs){
+      const miss = slots(d0).map((f, i) => f ? null : names[i]).filter(Boolean).join(' · ');
+      ul.append(el('li', {cls:'item'}, el('span', {cls:'txt num', text: md(d0) + ' — 빠진 칸: ' + miss}),
+        el('button', {cls:'small-btn', type:'button', text:'갚기', on:{click: () => { payDay = d0; holdOpen = false; renderAll(); $('winSec').scrollIntoView({block:'start'}); }}})));
+    }
+    hp.append(ul);
+  }
+}
+$('chipWrong').addEventListener('click', () => { const t = $('slot2'); if (t) t.scrollIntoView({block:'center'}); });
+$('chipHold').addEventListener('click', () => { holdOpen = !holdOpen; renderHead(); });
+
+/* ---------- 2. 오늘의 승리 조건 3칸 ---------- */
+function slotBox(n, full, title, id){
+  const body = el('div', {cls:'body'});
+  const box = el('div', {cls:'slot' + (full ? ' full' : ''), id: id || ''},
+    el('div', {cls:'t'}, el('i', {text: full ? '✓' : String(n), 'aria-hidden':'true'}), el('span', {text: title})), body);
+  return {box, body};
+}
+function renderWin(){
+  const t = today();
+  if (payDay && (payDay >= t || slotCount(payDay) === 3)) payDay = null;
+  const day = payDay || t, w = S.wins[day] || {}, box = $('winBody'); box.replaceChildren();
+  const ensure = () => S.wins[day] || (S.wins[day] = {point:null, recall:null});
+  $('winTitle').textContent = payDay ? md(day) + ' 밀린 던전 갚는 중' : '🏆 오늘의 승리 조건';
+  if (payDay) box.append(el('button', {cls:'wide', type:'button', text:'오늘로 돌아가기', style:'margin:0 0 4px', on:{click: () => { payDay = null; renderAll(); }}}));
+  if (slotCount(day) === 3){
+    box.append(el('div', {cls:'victory', text:(payDay ? '🏆 ' + md(day) + '의 승리 — ' : '🏆 오늘의 승리 — ') + w.point.text}));
+    box.append(el('p', {cls:'sub', id:'principleLine', style:'margin-top:8px;font-weight:600', text: principleFor(day)}));
+  }
+  else box.append(el('p', {cls:'sub', text:'공부시간이 아니라, 실제로 이해하거나 교정한 논점 하나. 칸은 산출물을 남겨야만 찹니다.'}));
+
+  // 칸1
+  const a = slotBox(1, !!w.point, '🗡️ 실제 진도 1개 — 이해하거나 교정한 논점 하나');
+  if (w.point){
+    a.body.append(el('div', {cls:'row'}, el('span', {cls:'tag', text: SUBJ_NAME[w.point.s] || ''}), el('span', {cls:'out', style:'flex:1', text: w.point.text}),
+      el('button', {cls:'small-btn', type:'button', text:'취소', on:{click: () => { ensure().point = null; save(); renderAll(); }}})));
+  } else {
+    const blk = activeBlock(Date.now()), sel = subjSelect(allList(), blk.s || S.picks[t] || 'tax');
+    const inp = el('input', {type:'text', maxlength:'200', placeholder:'논점을 한 줄로', autocomplete:'off', 'aria-label':'오늘 이해하거나 교정한 논점'});
+    a.body.append(el('form', {cls:'col', on:{submit: e => {
+      e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+      ensure().point = {text: v, s: sel.value, t: Date.now()}; save(); renderAll();
+    }}}, sel, el('div', {cls:'row'}, inp, el('button', {type:'submit', text:'저장'}))));
+  }
+  box.append(a.box);
+
+  // 칸2
+  const fx = fixesOn(day), un = unresolved();
+  const b = slotBox(2, fx.length > 0, '👹 망각 몬스터 1마리 이상 처치', 'slot2');
+  for (const x of fx){
+    b.body.append(el('div', {cls:'row', style:'margin-bottom:6px'}, el('span', {cls:'tag', text: SUBJ_NAME[x.s]}),
+      el('span', {cls:'out', style:'flex:1', text:(x.note || '메모 없음') + ' → ' + x.fix}),
+      el('button', {cls:'small-btn', type:'button', text:'취소', on:{click: () => { x.solvedAt = null; x.solvedDay = null; x.fix = ''; save(); renderAll(); }}})));
+  }
+  if (un.length){
+    const sel = el('select', {'aria-label':'해결할 오답', style:'width:100%'});
+    for (const x of un) sel.append(el('option', {value: x.id, text: SUBJ_NAME[x.s] + ' · ' + (x.note || '메모 없음') + ' · ' + md(x.day)}));
+    const inp = el('input', {type:'text', maxlength:'200', placeholder:'어떻게 교정했나 한 줄', autocomplete:'off', 'aria-label':'어떻게 교정했나'});
+    b.body.append(el('form', {cls:'col', on:{submit: e => {
+      e.preventDefault(); const v = inp.value.trim(), x = S.wrongs.find(q => q.id === sel.value); if (!v || !x) return;
+      x.fix = v; x.solvedAt = Date.now(); x.solvedDay = day; save(); renderAll();
+    }}}, el('span', {cls:'sub num', text:'👹 망각 몬스터 ' + un.length + '마리'}), sel, el('div', {cls:'row'}, inp, el('button', {type:'submit', text:'해결'}))));
+  } else if (!fx.length) b.body.append(el('p', {cls:'sub', text:'아직 없음 — 10문제에서 틀린 문제가 망각 몬스터로 여기 쌓임'}));
+  box.append(b.box);
+
+  // 칸3
+  const c = slotBox(3, !!w.recall, '📜 백지 인출 1회 — 책 덮고 쓰기', 'slot3');
+  if (w.recall){
+    const r = w.recall;
+    c.body.append(el('div', {cls:'row', style:'align-items:flex-start'}, el('span', {cls:'tag', text: SUBJ_NAME[r.s] || ''}),
+      el('span', {cls:'out', style:'flex:1', text:[r.toc && '목차: ' + r.toc, r.req && '요건: ' + r.req, r.eff && '효과: ' + r.eff].filter(Boolean).join('\n')}),
+      el('button', {cls:'small-btn', type:'button', text:'취소', on:{click: () => { ensure().recall = null; save(); renderAll(); }}})));
+  } else {
+    const blk = activeBlock(Date.now()), sel = subjSelect(allList(), blk.s || S.picks[t] || 'tax');
+    const ta = k => el('textarea', {rows:'2', maxlength:'1000', placeholder: k, 'aria-label': k});
+    const toc = ta('목차'), req = ta('요건'), eff = ta('효과');
+    c.body.append(el('form', {cls:'col', on:{submit: e => {
+      e.preventDefault(); const v = [toc.value.trim(), req.value.trim(), eff.value.trim()];
+      if (!v.some(Boolean)){ toast('빈 칸만으로는 저장할 수 없습니다'); return; }
+      ensure().recall = {s: sel.value, toc: v[0], req: v[1], eff: v[2], t: Date.now()}; save(); renderAll();
+    }}}, sel, toc, req, eff, el('button', {type:'submit', text:'백지 인출 저장'})));
+  }
+  box.append(c.box);
+  const ex = extraOutputs(day).length;
+  box.append(el('p', {cls:'sub num', style:'margin-top:10px', text:'그 밖의 산출물 ' + ex + '건(마이크로·닫을 때 1줄). 승리 칸은 채우지 않습니다. 착석 시간도 채우지 않습니다.'}));
+}
+
+/* ---------- 3. 활성 블록 + 착석 ---------- */
+let friction = 0;           // 0 없음, 1 경고, 2 산출물 입력, 3 헛착석 확인
+let wakeLock = null;
+function wake(on){
+  try {
+    if (on && navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(l => { wakeLock = l; }).catch(() => {});
+    else if (!on && wakeLock){ wakeLock.release().catch(() => {}); wakeLock = null; }
+  } catch (e) {}
+}
+function renderBlock(){
+  const blk = activeBlock(Date.now());
+  $('blockLine').textContent = blk.text;
+  $('ruleLine').textContent = RULE[blk.s || 'self'];
+  const dv = $('deviceLine'); dv.replaceChildren();
+  if (blk.cls) dv.append('공신폰 ON · ', el('b', {text:'노트북은 인강 직행'}), ' (유튜브 상인 입장 금지)');
+  else dv.append('공신폰 ON · 노트북은 인강 직행 (유튜브 상인 입장 금지)');
+  const btn = $('seatBtn'), run = !!S.running;
+  btn.textContent = run ? '일어나기 · 기록 저장' : '⚔️ 던전 입장 (일단 5분)';
+  btn.classList.toggle('running', run);
+  btn.hidden = friction > 0;
+  renderFriction();
+  const m = S.momentum[today()] || {cruise:0, brk:0, drain:0};
+  $('momCount').textContent = '오늘 기세: 🔥 순항 ' + m.cruise + ' · ⚡ 끊김 ' + m.brk + ' · 🛌 방전 ' + m.drain;
+  renderReturn();
+  tick();
+}
+function renderFriction(){
+  const f = $('friction'); f.hidden = !friction; f.replaceChildren();
+  if (!friction) return;
+  const back = el('button', {cls:'wide', type:'button', text:'계속 앉아 있기', on:{click: () => { friction = 0; renderBlock(); }}});
+  if (friction === 1){
+    f.append(el('p', {cls:'warn-t', text:'지금 닫으면 오늘 진도는 0입니다'}),
+      el('p', {cls:'sub', text:'앉아 있던 시간은 진도가 아닙니다. 산출물이 하나도 없습니다.'}),
+      el('button', {cls:'wide', type:'button', text:'1줄 산출물 남기고 닫기', on:{click: () => { friction = 2; renderBlock(); }}}),
+      el('button', {cls:'wide', type:'button', text:'그냥 닫기 — 헛착석 1회로 기록', on:{click: () => { friction = 3; renderBlock(); }}}), back);
+  } else if (friction === 2){
+    const inp = el('input', {type:'text', maxlength:'200', placeholder:'이번 착석에서 실제로 한 것 한 줄', autocomplete:'off', 'aria-label':'산출물 한 줄'});
+    f.append(el('form', {cls:'col', on:{submit: e => {
+      e.preventDefault(); const v = inp.value.trim(); if (!v) return;
+      S.outputs.push({id: uid(), day: runningDay(), t: Date.now(), kind:'exit', text: v});
+      finishSession(false);
+    }}}, el('p', {cls:'warn-t', text:'산출물 1줄'}), inp, el('button', {type:'submit', text:'저장하고 닫기'})), back);
+  } else {
+    f.append(el('p', {cls:'warn-t', text:'헛착석 1회로 기록합니다'}),
+      el('p', {cls:'sub', text:'집중 시간에는 들어가지만 승리·진도로는 인정되지 않습니다.'}),
+      el('button', {cls:'wide', type:'button', text:'확인 — 헛착석으로 닫기', style:'color:var(--bad)', on:{click: () => finishSession(true)}}), back);
+  }
+}
+function tick(){
+  const t = today();
+  if (t !== shownDay){ shownDay = t; hwFormKey = null; renderAll(); return; }
+  checkAway();
+  let msg = '';
+  if (S.running){
+    const s = Math.floor(honestMs()/1000);
+    $('timer').textContent = Math.floor(s/3600) + ':' + p2(Math.floor(s/60)%60) + ':' + p2(s%60);
+    msg = s < 300 ? '5분만 버티면 약속은 끝입니다'
+        : s < 3600 ? '약속한 5분은 지났어요. 일어나도 되고, 계속 가도 됩니다'
+        : '완전히 들어왔네요. 이 흐름 그대로 가세요';
+    $('discardBtn').hidden = Date.now() - S.running.start <= 8 * 3600 * 1000;
+  } else {
+    $('timer').textContent = '0:00:00';
+    $('discardBtn').hidden = true;
+    if (!S.picks[t]) msg = '앉으면 바로 ' + pick(t).name + ' 기출 10문제입니다';
+  }
+  $('timerMsg').textContent = msg;
+  const blk = activeBlock(Date.now());
+  if ($('blockLine').textContent !== blk.text){ renderBlock(); return; }
+  $('blockStatus').textContent = '이 블록 산출물 ' + (blockHasOutput() ? 1 : 0) + '/1 · 오늘 산출물 ' + outputCount(t) + ' · 승리 칸 ' + slotCount(t) + '/3';
+  const f = firstSeat(t), ss = S.sessions.filter(x => x.day === t), empty = ss.filter(x => x.empty).length;
+  $('mFirst').textContent = f ? hm(f) : '–';
+  $('mFocus').textContent = durText(focusMs(t));
+  $('mCount').textContent = ss.length - empty + (runningDay() === t ? 1 : 0);
+  $('mEmpty').textContent = '착석 · 헛착석 ' + empty;
+  tickOverlay();
+}
+function sit(){
+  if (S.running) return;
+  const now = Date.now();
+  S.running = {start: now, away: 0, lastSeen: now, ret: null};
+  const d = dayKey(now);
+  if (!S.picks[d]){ const p = pick(d); S.picks[d] = p.id; S.quiz = {day: d, subj: p.id, cur: [], undone: false}; }
+  wake(true);
+}
+function finishSession(empty){
+  const r = S.running; if (!r) return;
+  checkAway();
+  const now = Date.now();
+  S.sessions.push({day: dayKey(r.start), start: r.start, end: now, ms: honestMs(), empty: !!empty});
+  S.running = null; friction = 0; wake(false); save(); renderAll();
+  toast(empty ? '헛착석 1회로 기록했습니다' : '세션을 저장했습니다');
+}
+$('seatBtn').addEventListener('click', () => {
+  if (!S.running){ sit(); save(); renderAll(); return; }
+  checkAway();
+  if (honestMs() < 60000){ S.running = null; wake(false); save(); renderAll(); toast('1분 미만 세션은 기록하지 않아요'); return; }
+  if (outputCount(runningDay()) === 0){ friction = 1; renderBlock(); return; }
+  finishSession(false);
+});
+$('discardBtn').addEventListener('click', () => { S.running = null; friction = 0; wake(false); save(); renderAll(); toast('세션을 버렸어요'); });
+
+/* 이탈 자동 감지: 숨김·닫힘이 2분 이상이면 그 구간을 집중 시간에서 뺀다 */
+function checkAway(){
+  const r = S.running; if (!r || S.rec || document.hidden) return;
+  const now = Date.now(), gap = now - r.lastSeen;
+  if (gap >= AWAY_MS){
+    r.away += gap;
+    r.ret = {ms: (r.ret ? r.ret.ms : 0) + gap};
+    r.lastSeen = now; save(); renderReturn();
+  } else r.lastSeen = now;
+}
+function renderReturn(){
+  const ret = S.running && S.running.ret;
+  $('returnBar').hidden = !ret;
+  if (ret) $('returnMsg').textContent = '돌아왔네요 — ' + durText(ret.ms) + ' 이탈은 집중 시간에서 뺐습니다. 그동안?';
+}
+function answerReturn(kind){
+  if (!S.running) return;
+  S.running.ret = null;
+  if (kind === 'distract'){ mom(today()).brk++; startMicro(); }
+  save(); renderAll();
+}
+$('retStudy').addEventListener('click', () => answerReturn('study'));
+$('retDistract').addEventListener('click', () => answerReturn('distract'));
+$('retAfk').addEventListener('click', () => answerReturn('afk'));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ if (S.running && !S.rec){ S.running.lastSeen = Date.now(); save(); } }
+  else { if (S.running) wake(true); tick(); }
+});
+window.addEventListener('pagehide', () => { if (S.running && !S.rec && !document.hidden){ S.running.lastSeen = Date.now(); save(); } });
+
+/* ---------- 기세 3단계 ---------- */
+$('momCruise').addEventListener('click', () => { mom(today()).cruise++; save(); renderBlock(); });   // 조용히 기록만
+$('momBreak').addEventListener('click', () => { mom(today()).brk++; startMicro(); save(); renderAll(); });
+$('momDrain').addEventListener('click', () => {
+  mom(today()).drain++;
+  if (S.running) checkAway();
+  S.rec = {start: Date.now()}; save(); renderAll();
+});
+function startMicro(){
+  if (!S.running) sit();
+  S.micro = {start: Date.now(), q: ''};
+}
+function endRec(){
+  const now = Date.now();
+  if (S.running){ S.running.away += now - S.rec.start; S.running.lastSeen = now; }
+  S.rec = null;
+}
+function renderOverlay(){
+  const ov = $('overlay'), b = $('ovBody'); b.replaceChildren();
+  ov.hidden = !(S.micro || S.rec);
+  if (S.micro){
+    const m = S.micro;
+    const q = el('input', {type:'text', maxlength:'200', placeholder:'지금 논점 하나에 대한 질문 1줄', autocomplete:'off', 'aria-label':'질문 1개',
+      on:{input: e => { m.q = e.target.value; save(); }}});
+    q.value = m.q || '';
+    const out = el('input', {type:'text', maxlength:'200', placeholder:'끝낼 때 산출물 1줄 (필수)', autocomplete:'off', 'aria-label':'산출물 1줄'});
+    const done = el('button', {type:'submit', text:'산출물 남기고 끝내기', disabled:'', style:'font-weight:800'});
+    out.addEventListener('input', () => { done.disabled = !out.value.trim(); });
+    b.append(el('div', {id:'ovTitle', text:'10분 마이크로 블록'}),
+      el('div', {id:'ovClock', cls:'num'}),
+      el('p', {style:'font-weight:800;font-size:20px', text:'질문 1개만'}),
+      el('p', {cls:'sub', style:'margin:4px 0 12px', text:'휴대폰 딴짓 차단 — 이 화면을 켜 둔 채 휴대폰을 내려놓고, 이 질문 하나만 풉니다.'}),
+      el('form', {cls:'col', on:{submit: e => {
+        e.preventDefault(); const v = out.value.trim(); if (!v) return;
+        const now = Date.now();
+        S.outputs.push({id: uid(), day: today(), t: now, kind:'micro', text: v, q: m.q || ''});
+        S.micros.push({day: today(), start: m.start, end: now, status:'done'});
+        S.micro = null; save(); renderAll(); toast('마이크로 블록 완료');
+      }}}, q, out, done),
+      el('button', {cls:'wide', type:'button', text:'빠져나가기 — 중단으로 기록', on:{click: () => {
+        S.micros.push({day: today(), start: m.start, end: Date.now(), status:'abort'});
+        S.micro = null; save(); renderAll(); toast('마이크로 블록 중단으로 기록했습니다');
+      }}}));
+  } else if (S.rec){
+    const over = Date.now() - S.rec.start >= REC_MS;
+    b.append(el('div', {id:'ovTitle', text: over ? '회복 끝 — 복귀 체크' : '합법 회복 15분'}),
+      el('div', {id:'ovClock', cls:'num'}),
+      el('p', {cls:'sub', style:'margin-bottom:12px', text: over ? '둘 중 무엇을 골라도 정상입니다.' : '🛌 방전(HP 회복)은 정상입니다. 지금은 쉬는 것이 할 일입니다. 상한 15분, 연장은 없습니다.'}));
+    const hwLeft = hwLeftTotal(today());
+    if (hwLeft > 0) b.append(el('p', {cls:'sub', style:'font-weight:700;color:var(--warn);margin-bottom:12px', text:'🔒 강제 숙제는 면제되지 않습니다 — 복귀하면 남은 강제 숙제 ' + hwLeft + '건이 기다립니다. 회복 타이머가 끝나면 바로 복귀하세요.'}));
+    b.dataset.over = over ? '1' : '';
+    b.append(el('button', {cls:'wide', type:'button', style:'font-weight:800', text: over ? '10분 마이크로로 복귀' : '일찍 복귀 — 10분 마이크로', on:{click: () => { endRec(); startMicro(); save(); renderAll(); }}}));
+    if (over) b.append(el('button', {cls:'wide', type:'button', text:'오늘은 여기까지(정상)', on:{click: () => {
+      endRec();
+      if (S.running){
+        if (honestMs() < 60000){ S.running = null; wake(false); save(); renderAll(); }
+        else finishSession(outputCount(runningDay()) === 0);
+      } else { save(); renderAll(); }
+    }}}));
+  }
+  tickOverlay();
+}
+function tickOverlay(){
+  const c = $('ovClock'); if (!c) return;
+  if (S.micro){
+    const left = MICRO_MS - (Date.now() - S.micro.start);
+    c.textContent = left > 0 ? clock(left) : '0:00';
+    $('ovTitle').textContent = left > 0 ? '10분 마이크로 블록' : '10분 끝 — 산출물 1줄을 남기세요';
+  } else if (S.rec){
+    const left = REC_MS - (Date.now() - S.rec.start);
+    if (left <= 0 && !$('ovBody').dataset.over){ renderOverlay(); return; }
+    c.textContent = left > 0 ? clock(left) : '0:00';
+  }
+}
+
+/* ---------- 4. 기출 10문제 ---------- */
+function renderQuizInto(box, q, onMore){
+  const marks = q.cur.map(id => S.answers.find(a => a.id === id)).filter(Boolean);
+  const n = marks.length, right = marks.filter(a => a.ok).length;
+  box.append(el('div', {cls:'subject', text: SUBJ_NAME[q.subj]}), el('div', {cls:'sub num', text:'진행 ' + n + '/10'}));
+  const dots = el('div', {cls:'dots', role:'img', 'aria-label':'맞음 ' + right + ', 틀림 ' + (n - right)});
+  for (let i = 0; i < 10; i++) dots.append(el('i', {cls: marks[i] ? (marks[i].ok ? 'o' : 'x') : ''}));
+  box.append(dots);
+  if (n < 10){
+    box.append(el('div', {cls:'ox'},
+      el('button', {cls:'o', type:'button', text:'맞음 O', on:{click: () => mark(q, true)}}),
+      el('button', {cls:'x', type:'button', text:'틀림 X', on:{click: () => mark(q, false)}})));
+  } else {
+    box.append(el('p', {text:'10문제 중 ' + right + '개 맞음 · ' + (10 - right) + '개 틀림', style:'font-weight:700;font-size:18px;margin:4px 0 8px'}),
+      el('button', {cls:'wide', type:'button', text:'10문제 더', on:{click: onMore}}));
+  }
+  if (n > 0 && !q.undone) box.append(el('button', {cls:'wide', type:'button', text:'하나 되돌리기 (1회만)', on:{click: () => undo(q)}}));
+  const ws = marks.map((a, i) => a.ok ? null : [i + 1, S.wrongs.find(w => w.answerId === a.id)]).filter(x => x && x[1] && !x[1].solvedAt);
+  if (ws.length){
+    box.append(el('p', {cls:'sub', style:'margin-top:12px', text:'틀린 문제는 👹 망각 몬스터로 쌓였습니다. 쪽·번호/논점 1줄(선택):'}));
+    for (const [no, w] of ws){
+      const inp = el('input', {type:'text', maxlength:'120', placeholder: no + '번째 문제 — 쪽·번호/논점', autocomplete:'off', 'aria-label': no + '번째 문제 메모',
+        on:{change: e => { w.note = e.target.value.trim(); save(); renderWin(); renderDrawer(); }}});
+      inp.value = w.note || '';
+      box.append(el('div', {style:'margin-top:6px'}, inp));
+    }
+  }
+}
+function renderQuiz(){
+  const box = $('quizBody'); box.replaceChildren();
+  const q = S.quiz && S.quiz.day === today() ? S.quiz : null;
+  if (!q){ box.append(el('p', {cls:'sub', text:'오늘 처음 앉으면 여기에 10문제가 열립니다. 과목은 약한 핵심 과목으로 자동 선정됩니다. 문제는 종이 문제집으로 풀고 O/X만 누르세요.'})); return; }
+  renderQuizInto(box, q, () => { q.cur = []; q.undone = false; save(); renderAll(); });
+}
+function mark(q, ok){
+  if (q.cur.length >= 10) return;
+  const id = uid(), now = Date.now();
+  S.answers.push({id, s: q.subj, t: now, ok}); q.cur.push(id);
+  if (!ok) S.wrongs.push({id: uid(), s: q.subj, t: now, day: today(), note:'', answerId: id, solvedAt: null, solvedDay: null, fix:''});
+  save(); renderAll();
+}
+function undo(q){
+  if (!q.cur.length || q.undone) return;
+  const id = q.cur.pop(); q.undone = true;
+  S.answers = S.answers.filter(a => a.id !== id);
+  S.wrongs = S.wrongs.filter(w => w.answerId !== id);
+  save(); renderAll();
+}
+
+/* ---------- 5. 잡일 서랍 ---------- */
+let skelEditing = false;
+function lateText(plan, actual){ const d = dayMin(actual) - dayMin(plan); return d > 10 ? '+' + d + '분' : ''; }
+function renderSkel(){
+  const list = $('skelList'); list.replaceChildren();
+  $('skelWrap').classList.toggle('edit', skelEditing);
+  $('skelEx').hidden = !S.skelExample;
+  $('skelEdit').textContent = skelEditing ? '완료' : '고치기';
+  $('skelAdd').hidden = !skelEditing;
+  const t = today(), checks = S.skelChecks[t] || {};
+  const rows = S.skel.slice().sort((a, b) => dayMin(a.time) - dayMin(b.time));
+  for (const r of rows){
+    if (skelEditing){
+      const touched = () => { S.skelExample = false; save(); $('skelEx').hidden = true; };
+      const ti = el('input', {type:'time', value: r.time, 'aria-label':'시각', on:{change: e => { if (e.target.value){ r.time = e.target.value; touched(); } }}});
+      const ni = el('input', {type:'text', maxlength:'40', style:'flex:1', 'aria-label':'할 일', on:{change: e => { r.name = e.target.value.trim() || r.name; touched(); }}});
+      ni.value = r.name;
+      list.append(el('li', {cls:'item'}, ti, ni,
+        r.seat ? el('span', {cls:'badge', text:'착석 연동'})
+               : el('button', {cls:'del', type:'button', text:'삭제', on:{click: () => { S.skel = S.skel.filter(x => x !== r); S.skelExample = false; save(); renderSkel(); }}})));
+      continue;
+    }
+    const fs = r.seat ? firstSeat(t) : null;
+    const actual = r.seat ? (fs ? hm(fs) : '') : (checks[r.id] || '');
+    const chk = el('button', {cls:'chk' + (actual ? ' on' : ''), type:'button', text: actual ? '✓' : '', 'aria-label': r.name + (actual ? ' 완료됨' : ' 체크')});
+    if (r.seat){ chk.disabled = true; chk.title = '착석 버튼으로 자동 기록'; }
+    else chk.addEventListener('click', () => {
+      const c = S.skelChecks[t] || (S.skelChecks[t] = {});
+      if (c[r.id]) delete c[r.id]; else c[r.id] = hm(Date.now());
+      save(); renderSkel();
+    });
+    const li = el('li', {cls:'item' + (actual ? ' done' : '')}, chk, el('span', {cls:'time num sub', text: r.time}), el('span', {cls:'txt', text: r.name}));
+    if (r.seat && !actual) li.append(el('span', {cls:'badge', text:'자동'}));
+    if (actual){
+      li.append(el('span', {cls:'num sub', text: actual}));
+      const late = lateText(r.time, actual);
+      if (late) li.append(el('span', {cls:'late num', text: late}));
+    }
+    list.append(li);
+  }
+}
+$('skelEdit').addEventListener('click', () => { skelEditing = !skelEditing; renderSkel(); });
+$('skelAdd').addEventListener('click', () => { S.skel.push({id: uid(), time:'12:00', name:'새 할 일'}); S.skelExample = false; save(); renderSkel(); });
+
+function renderPark(){
+  const list = $('parkList'); list.replaceChildren();
+  for (const p of S.parking){
+    list.append(el('li', {cls:'item' + (p.done ? ' done' : '')},
+      el('button', {cls:'chk' + (p.done ? ' on' : ''), type:'button', text: p.done ? '✓' : '', 'aria-label':'완료', on:{click: () => { p.done = !p.done; save(); renderPark(); }}}),
+      el('span', {cls:'txt', text: p.text}),
+      el('button', {cls:'del', type:'button', text:'삭제', on:{click: () => { S.parking = S.parking.filter(x => x !== p); save(); renderPark(); }}})));
+  }
+  $('parkClear').hidden = !S.parking.some(p => p.done);
+}
+$('parkForm').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('parkInput').value.trim(); if (!v) return;
+  S.parking.push({id: uid(), text: v, done: false}); $('parkInput').value = ''; save(); renderPark();
+});
+$('parkClear').addEventListener('click', () => { S.parking = S.parking.filter(p => !p.done); save(); renderPark(); });
+
+function renderVault(){
+  const left = diffDays(today(), S.exam2) + 1;     // 해제일 = 2차 다음 날
+  const list = $('vaultList'); list.replaceChildren();
+  if (left > 0){ $('vaultInfo').textContent = '보관 ' + S.vault.length + '건 · 해제까지 D-' + left; return; }
+  $('vaultInfo').textContent = '금고가 열렸습니다 · 보관 ' + S.vault.length + '건';
+  for (const v of S.vault){
+    list.append(el('li', {cls:'item'}, el('span', {cls:'txt', text: v.text}),
+      el('button', {cls:'del', type:'button', text:'삭제', on:{click: () => { S.vault = S.vault.filter(x => x !== v); save(); renderVault(); }}})));
+  }
+}
+$('vaultForm').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('vaultInput').value.trim(); if (!v) return;
+  S.vault.push({id: uid(), text: v, t: Date.now()}); $('vaultInput').value = ''; $('vaultInput').blur();
+  save(); renderVault(); toast('주차 완료. 지금은 10문제.');
+});
+
+function renderStats(){
+  const box = $('statList'); box.replaceChildren();
+  const nextId = nextPick().id;
+  for (const [id, name] of statsList()){
+    const last = S.answers.filter(a => a.s === id).slice(-30), n = last.length, c = last.filter(a => a.ok).length;
+    const pct = n ? Math.round(c / n * 100) : 0, strong = STRONG.some(x => x[0] === id), otherChoice = CHOICES.some(x => x[0] === id) && id !== S.choice;
+    const bar = el('div', {cls:'bar'}); const fill = el('i'); fill.style.width = pct + '%'; bar.append(fill);
+    box.append(el('div', {cls:'stat' + (id === nextId ? ' next' : '')},
+      el('div', {cls:'head'},
+        el('span', {cls:'name', text: name + (id === nextId ? ' · 다음' : strong ? ' · 강점(자동 출제 제외)' : otherChoice ? ' · 선택과목 아님(자동 출제 제외)' : '')}),
+        el('span', {cls:'num sub', text: n ? pct + '% · ' + n + '문제' : '기록 없음'})),
+      bar));
+  }
+  const wl = $('wrongList'); wl.replaceChildren();
+  const un = unresolved(), solved = S.wrongs.filter(w => w.solvedAt).sort((a, b) => b.solvedAt - a.solvedAt).slice(0, 20);
+  if (!un.length && !solved.length) wl.append(el('li', {cls:'sub', text:'망각 몬스터 기록이 없습니다.'}));
+  for (const w of un){
+    const inp = el('input', {type:'text', maxlength:'120', style:'flex:1', placeholder:'쪽·번호/논점', autocomplete:'off', 'aria-label':'오답 메모',
+      on:{change: e => { w.note = e.target.value.trim(); save(); renderWin(); renderQuiz(); }}});
+    inp.value = w.note || '';
+    wl.append(el('li', {cls:'item'}, el('span', {cls:'tag', text: SUBJ_NAME[w.s]}), inp, el('span', {cls:'sub num', text: md(w.day)})));
+  }
+  for (const w of solved){
+    wl.append(el('li', {cls:'item'}, el('span', {cls:'tag', text: SUBJ_NAME[w.s]}),
+      el('span', {cls:'txt sub', text:'해결 ' + md(w.solvedDay) + ' · ' + (w.note || '메모 없음') + ' → ' + w.fix})));
+  }
+}
+function renderWeek(){
+  const box = $('weekList'); box.replaceChildren();
+  const t = today();
+  for (let i = 0; i < 7; i++){
+    const k = addDays(t, -i), sc = slotCount(k), f = firstSeat(k), w = S.wins[k] || {};
+    const empty = S.sessions.filter(x => x.day === k && x.empty).length;
+    const bar = el('div', {cls:'bar'}); const fill = el('i'); fill.style.width = (sc / 3 * 100) + '%'; bar.append(fill);
+    box.append(el('div', {cls:'day' + (k === t ? ' today' : '')},
+      el('div', {cls:'row num'}, el('span', {text: md(k) + (sc === 3 ? ' ✓ 승리' : '')}),
+        el('span', {cls:'right', text:'승리 칸 ' + sc + '/3 · 산출물 ' + outputCount(k)})),
+      bar,
+      el('div', {cls:'sub num', text:'집중 ' + durText(focusMs(k)) + ' · ' + (f ? '첫 착석 ' + hm(f) : '착석 없음') + (empty ? ' · 헛착석 ' + empty : '') + hwWeekText(k)}),
+      sc === 3 && w.point ? el('div', {cls:'sub out', text: w.point.text}) : null));
+  }
+}
+function renderSupp(){
+  const box = $('suppBody'); box.replaceChildren();
+  if (!S.supp){
+    box.append(el('p', {cls:'sub', text:'강점 과목은 매일 숙제가 아닙니다. 필요할 때만 한 세트.'}));
+    for (const [id, name] of STRONG)
+      box.append(el('button', {cls:'wide', type:'button', text: name + ' 10문제', on:{click: () => { S.supp = {subj: id, cur: [], undone: false}; save(); renderAll(); }}}));
+    return;
+  }
+  renderQuizInto(box, S.supp, () => { S.supp.cur = []; S.supp.undone = false; save(); renderAll(); });
+  box.append(el('button', {cls:'wide', type:'button', text:'보충 기출 닫기', on:{click: () => { S.supp = null; save(); renderAll(); }}}));
+}
+function renderSettings(){
+  $('exam1').value = S.exam1; $('exam2').value = S.exam2;
+  const box = $('confList'); box.replaceChildren();
+  for (const [id, name] of coreList()){
+    const cur = Number(S.conf[id]) || 3, seg = el('div', {cls:'seg', role:'group', 'aria-label': name + ' 자신감'});
+    for (let i = 1; i <= 5; i++) seg.append(el('button', {type:'button', cls: i === cur ? 'on' : '', text: String(i), 'aria-pressed': i === cur ? 'true' : 'false',
+      on:{click: () => { S.conf[id] = i; save(); renderSettings(); renderStats(); tick(); }}}));
+    box.append(el('label', {cls:'f', text: name + ' 자신감 (1 낮음 ~ 5 높음)'}), seg);
+  }
+}
+for (const k of ['exam1','exam2']) $(k).addEventListener('change', e => {
+  if (!isDate(e.target.value)){ e.target.value = S[k]; return; }
+  S[k] = e.target.value; save(); renderHead(); renderVault();
+});
+$('exportBtn').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type:'application/json'}));
+  const a = el('a', {href: url, download: 'haru-control-' + today() + '.json'});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+let pendingImport = null;
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const o = JSON.parse(await f.text());
+    if (!o || typeof o !== 'object' || o.v !== 2 || !Array.isArray(o.sessions) || !Array.isArray(o.answers)) throw 0;
+    pendingImport = o;
+    $('importMsg').textContent = '"' + f.name + '" 내용으로 지금 기록을 모두 덮어씁니다.';
+    $('importConfirm').hidden = false;
+  } catch (err) { toast('이 앱(v2)의 백업 파일이 아닙니다'); }
+});
+$('importYes').addEventListener('click', () => {
+  if (!pendingImport) return;
+  S = normalize(pendingImport); pendingImport = null; $('importConfirm').hidden = true;
+  save(); renderAll(); toast('가져왔습니다');
+});
+$('importNo').addEventListener('click', () => { pendingImport = null; $('importConfirm').hidden = true; });
+
+function renderDrawer(){ renderSkel(); renderPark(); renderVault(); renderStats(); renderWeek(); renderSupp(); renderSettings(); }
+
+/* ---------- 6. TRPG 출정 레이어 (v3-trpg) ---------- */
+const PRINCIPLES = [
+  '흐름을 타고 있다면 답장하지 말고 그대로 전진하라.',
+  '동차의 문은 오래 앉아 있는 자보다 제대로 쌓아가는 자에게 열린다.',
+  '승리 조건은 공부시간이 아니라, 실제로 이해하거나 교정한 논점 하나.',
+  '유튜브 상인은 입장 금지. 공신폰 ON, 노트북은 인강 직행.',
+  '죄책감은 몬스터가 아니다. 숫자 하나로 보고하고 다음 던전으로 가라.',
+  '오늘 못 갚은 던전은 내일의 출정에서 하나만 갚으면 된다.',
+  '망각 몬스터는 한 마리씩. 교정한 논점 하나가 오늘의 승리다.',
+  '휴식도 정상적인 선택이다. HP를 채운 자가 먼 던전까지 간다.'
+];
+function principleFor(day){
+  const n = diffDays('2026-01-01', day), L = PRINCIPLES.length;
+  return PRINCIPLES[((n % L) + L) % L];
+}
+const MARCH_IDS = ['1', '2', '3', '4'];
+const MARCH = {
+  '1':{label:'① 🏰 학원 도착', n:'① 🏰 학원 도착', d:'오늘의 첫 던전 입장', guide:'첫 던전 입장 — 활성 블록의 ⚔️ 던전 입장 버튼을 누르면 착석이 기록됩니다.'},
+  '2':{label:'② 🚇 이동 중', n:'② 🚇 이동 중', d:'30초 백지 인출 또는 휴식', guide:'이동 시간 30초 백지 인출 — 아래 칸 3에 책 덮고 목차·요건·효과를 적으세요.'},
+  '3':{label:'③ 🏠 집에서 출정', n:'③ 🏠 집에서 출정', d:'인강 하나만 골라 노트북 직행', guide:'인강 하나만 골라 노트북 직행. 공신폰 ON · 유튜브 상인 입장 금지.'},
+  '4':{label:'④ 🛌 HP 회복', n:'④ 🛌 HP 회복', d:'휴식도 정상 · 강제 숙제는 면제 없음', guide:'휴식도 정상적인 선택입니다 — 페널티 없음. 단, 강제 숙제는 면제되지 않습니다. 15분 회복 타이머가 끝나면 바로 복귀해 오늘의 강제 숙제를 마쳐야 합니다.'}
+};
+function daySchedule(day, choice){
+  const i = diffDays(SCHED_START, day);
+  if (i < 0 || i * 2 >= SCHED.length) return {inRange:false, holiday:false, classes:[], codes:['-','-']};
+  const codes = [SCHED[i*2], SCHED[i*2+1]];
+  const holiday = codes[0] === 'H' || codes[1] === 'H';
+  const classes = [];
+  codes.forEach((c, k) => { const b = blockOf(c, choice); if (b) classes.push({ap: k ? '오후' : '오전', c, label: b.label, s: b.s}); });
+  return {inRange:true, holiday, classes, codes};
+}
+function schedText(t){
+  const sch = daySchedule(t);
+  if (!sch.inRange) return '시간표 기간 아님 — 자습 던전 (과목 추측 없음)';
+  if (!sch.classes.length) return (sch.holiday ? '구정연휴 — ' : '') + '자습 던전 (과목 추측 없음)';
+  return sch.codes.map((c, k) => { const b = blockOf(c); return (k ? '오후 ' : '오전 ') + (b ? b.label : (c === 'H' ? '구정연휴' : '자습')); }).join(' · ');
+}
+function trpgCtx(t){
+  const d = new Date(keyUTC(t)), wd = d.getUTCDay(), sch = daySchedule(t);
+  const hs = holds(), y = addDays(t, -1), ym = S.momentum[y];
+  return {
+    t, wd, sch, classes: sch.classes, isClassDay: sch.classes.length > 0,
+    isWeekend: wd === 0 || wd === 6, nw: unresolved().length, holds: hs.length,
+    yEmpty: S.sessions.filter(x => x.day === y && x.empty).length,
+    yBrk: ym ? ym.brk : 0, yHeld: hs.indexOf(y) >= 0,
+    d1: diffDays(t, S.exam1),
+    dayNo: diffDays('2026-01-01', t)
+  };
+}
+const INCIDENTS = [
+  { id:'morning', title:'아침 출정', when: c => true,
+    text: c => '“출정자, 오늘도 출정 시간이다.” 공신폰 ON · 노트북은 인강 직행. 유튜브 상인은 입장 금지다.' },
+  { id:'weekday', title:'평일 던전 개방', when: c => !c.isWeekend && c.isClassDay,
+    text: c => '“오늘은 수업 던전이 열렸다.” 출정 상태를 숫자 하나로 보고하고, 첫 던전 문을 열어라.' },
+  { id:'forget', title:'망각 몬스터 출현!', when: c => c.nw > 0,
+    text: c => '“어제 외운 논점, 오늘도 기억할 수 있겠느냐?” 👹 망각 몬스터 ' + c.nw + '마리가 입구에 서 있다. 출정자의 공신폰이 빛난다. *유튜브 상인은 입장 금지.*' },
+  { id:'saturday', title:'토요일의 위장술', pri:true, when: c => c.wd === 6,
+    text: c => '“오늘 토요일인데 설마 공부하러 가겠어?” 출정자는 공신폰을 꺼내 들었다. “네놈이 유튜브 상인이지?”' },
+  { id:'sunday', title:'일요일의 던전', pri:true, when: c => c.wd === 0,
+    text: c => '“일요일 던전은 문이 하나뿐이다.” 오늘은 자습 던전 — 과목 추측 없이, 가장 약한 핵심 과목 하나만 골라 들어가라.' },
+  { id:'merchant', title:'유튜브 상인의 유혹', pri: c => c.sch.inRange, when: c => !c.isClassDay,
+    text: c => '“딱 하나만 보고 공부할까?” 유튜브 상인이 화면 가장자리에서 손짓한다. 공신폰 ON · 노트북은 인강 직행. *입장 금지.*' },
+  { id:'goblin', title:'딴짓 고블린 재등장', when: c => c.yBrk > 0 || c.yEmpty > 0,
+    text: c => c.yEmpty > 0
+      ? '어제 앉았던 자리(' + c.yEmpty + '회 헛착석)에 딴짓 고블린이 앉아 있다. 오늘은 산출물 1줄만 남기면 쫓아낼 수 있다.'
+      : '어제 ' + c.yBrk + '번 도망쳤던 딴짓 고블린이 다시 왔다. 오늘은 ⚔️ 던전 입장 버튼 하나로 막아라. 싸울 필요 없고 앉기만 하면 된다.' },
+  { id:'holds', title:'밀린 던전의 문', when: c => c.holds > 0,
+    text: c => '⚠️ 밀린 던전 ' + c.holds + '개가 입구에 서 있다. 다 갚을 필요 없다. 오늘 1개만 골라 문을 열면 된다.' },
+  { id:'holiday', title:'구정연휴 던전', pri:true, when: c => c.sch.holiday,
+    text: c => '“명절에도 던전은 열려 있다.” 구정연휴 — 수업은 없지만 자습 블록 하나면 오늘의 승리다. 식탁과 던전 사이에서, 숫자 하나로 보고하라.' },
+  { id:'dday', title:'동차의 문', when: c => c.d1 >= 0 && c.d1 <= 100,
+    text: c => '1차 시험 D-' + c.d1 + '. “동차의 문은 오래 앉아 있는 자보다 제대로 쌓아가는 자에게 열린다.” 오늘 쌓을 논점은 딱 하나.' }
+];
+function pickIncident(t){
+  const ctx = trpgCtx(t), store = S.trpg.incident;
+  if (store[t]){ const prev = INCIDENTS.find(x => x.id === store[t]); if (prev) return prev; }
+  const cands = INCIDENTS.filter(x => x.when(ctx));
+  const top = cands.filter(x => (typeof x.pri === 'function' ? x.pri(ctx) : x.pri));   // 주말·연휴·자습 던전은 그 날 먼저
+  const list = top.length ? top : (cands.length ? cands : [INCIDENTS[0]]);
+  const chosen = list[((ctx.dayNo % list.length) + list.length) % list.length];
+  store[t] = chosen.id;
+  return chosen;
+}
+let trpgOpen = false;
+function focusSeat(){
+  const sec = $('blockSec'); if (sec) sec.scrollIntoView({block:'start', behavior:'smooth'});
+  const b = $('seatBtn'); if (b && !b.hidden){ try { b.focus({preventScroll:true}); } catch (e) { b.focus(); } }
+}
+function focusRecall(){
+  const box = $('slot3'); if (!box) return;
+  box.scrollIntoView({block:'center', behavior:'smooth'});
+  const ta = box.querySelector('textarea'); if (ta){ try { ta.focus({preventScroll:true}); } catch (e) { ta.focus(); } }
+}
+function startHP(){
+  if (S.rec){ renderAll(); return; }
+  if (S.running) checkAway();
+  S.rec = {start: Date.now()}; save(); renderAll();
+  toast('🛌 HP 회복 15분 — 상한 15분, 연장 없음 · 강제 숙제는 면제되지 않습니다');
+}
+function chooseMarch(code){
+  if (!MARCH[code]) return;
+  const t = today(); S.trpg.choice[t] = code; save();
+  trpgOpen = false;
+  if (code === '1'){ renderAll(); toast('① 🏰 학원 도착 — 오늘의 첫 던전 입장!'); focusSeat(); return; }
+  if (code === '2'){ renderAll(); toast('② 🚇 이동 중 — 30초 백지 인출, 칸 3에 적어라'); focusRecall(); return; }
+  if (code === '3'){ renderAll(); toast('③ 🏠 집에서 출정 — 인강 하나만, 노트북 직행'); focusSeat(); return; }
+  renderAll();
+  toast('④ 🛌 HP 회복 — 휴식은 정상, 단 강제 숙제는 면제되지 않습니다');
+  const rec = $('trpgRec'); if (rec && !rec.hidden) rec.scrollIntoView({block:'center', behavior:'smooth'});
+}
+function renderTrpg(){
+  const t = today(), d = new Date(keyUTC(t));
+  $('trpgDate').textContent = d.getUTCFullYear() + '.' + (d.getUTCMonth()+1) + '.' + d.getUTCDate() + ' (' + WD[d.getUTCDay()] + ')';
+  const ctx = trpgCtx(t), inc = pickIncident(t);
+  const ib = $('trpgIncident'); ib.replaceChildren();
+  ib.append(el('div', {cls:'t', text:'👹 돌발 사건: ' + inc.title}), el('div', {cls:'x', text: inc.text(ctx)}));
+  const sb = $('trpgSched'); sb.replaceChildren(el('span', {text:'📜 오늘의 수업표 '}), el('b', {text: schedText(t)}));
+  const ch = S.trpg.choice[t] && MARCH[S.trpg.choice[t]] ? S.trpg.choice[t] : '';
+  const badge = $('trpgBadge'), report = $('trpgReport'), guide = $('trpgGuide'), grid = $('trpgGrid');
+  badge.hidden = !ch;
+  if (ch){
+    badge.replaceChildren(el('span', {text:'오늘 출정: ' + MARCH[ch].label}), el('span', {cls:'right', text: trpgOpen ? '접기 ▲' : '바꾸기 ▾'}));
+    badge.setAttribute('aria-expanded', trpgOpen ? 'true' : 'false');
+    guide.hidden = false; guide.textContent = MARCH[ch].guide;
+  } else {
+    badge.replaceChildren(); guide.hidden = true;
+    trpgOpen = true;
+  }
+  report.hidden = !trpgOpen;
+  grid.replaceChildren();
+  for (const id of MARCH_IDS){
+    const m = MARCH[id], on = ch === id;
+    grid.append(el('button', {type:'button', cls: on ? 'on' : '', 'aria-pressed': on ? 'true' : 'false', 'aria-label': m.n + ' — ' + m.d,
+      on:{click: () => chooseMarch(id)}}, el('span', {cls:'n', text: m.n}), el('span', {cls:'d', text: m.d})));
+  }
+  const rec = $('trpgRec'); rec.replaceChildren(); rec.hidden = ch !== '4';
+  if (ch === '4'){
+    const hwLeft = hwLeftTotal(t);
+    rec.append(el('p', {cls:'sub', style:'font-weight:700;color:var(--warn)', text: hwLeft > 0 ? '🔒 강제 숙제는 면제되지 않습니다 — 남은 강제 숙제 ' + hwLeft + '건은 회복 후에 바로 해야 합니다.' : '🔒 오늘의 강제 숙제는 이미 전부 완료했습니다.'}));
+    if (S.rec) rec.append(el('p', {cls:'sub', text:'🛌 15분 HP 회복 진행 중 — 화면의 회복 타이머를 보세요. 15분이 지나면 복귀 체크가 뜹니다.'}));
+    else rec.append(el('p', {cls:'sub', text:'휴식도 정상적인 선택입니다. 페널티 없음. 회복은 상한 15분, 연장은 없습니다.'}),
+      el('button', {cls:'wide', type:'button', id:'hpStartBtn', style:'font-weight:800', text:'🛌 15분 HP 회복 타이머 시작', on:{click: startHP}}));
+  }
+}
+$('trpgBadge').addEventListener('click', () => { trpgOpen = !trpgOpen; renderTrpg(); });
+
+/* ---------- 7. 🔒 오늘의 강제 숙제 (v4 — TNW 수강생 공용) ---------- */
+const HW_START = '2026-12-28';                  // 강제 숙제 자동 배정 시작일
+const HW_LOOKBACK_MAX = 120;                    // 이월 확인 최대 일수
+let hwFormKey = null;
+
+function hwStartDay(){ return S.firstDay > HW_START ? S.firstDay : HW_START; }
+function hwKey(day, task){ return day + '|' + task.key; }
+function hwTaskDone(day, task){ return !!S.hw.done[hwKey(day, task)]; }
+function hwNth(dayNo, arr){ return arr[((dayNo % arr.length) + arr.length) % arr.length]; }
+
+/* 그날 수업 과목 → 강제 숙제: 세법·재정학·선택과목은 인출+기출 2건, 재무회계·원가는 핵심 논점 1건(반복 숙제 금지) */
+function hwClassTasks(cl, dayNo, ch){
+  const s = cl.s, name = SUBJ_NAME[s];
+  if (s === 'acc' || s === 'cost'){
+    return [{id:'point', subj:s, ptype:'note', minMin:10, minLen:2,
+      title:'오늘 ' + cl.ap + ' ' + name + ' 수업 — 핵심 논점 1개 정리',
+      detail:'강점 과목은 반복 숙제 금지. 수업에서 다룬 핵심 논점 1개만 한 줄 메모로 남긴다.'}];
+  }
+  const n = hwNth(dayNo, [10, 15, 20]);
+  const isChoice = (s === ch);
+  const minN = isChoice ? 2 : 3;
+  const unit = isChoice ? '조문·판례' : '핵심 논점';
+  return [
+    {id:'recall', subj:s, ptype:'recall', minN:minN, minMin:5,
+     title:'오늘 ' + cl.ap + ' ' + name + ' 수업 — ' + unit + ' ' + minN + '개 백지 인출',
+     detail:'책 덮고 오늘 다룬 ' + unit + ' ' + minN + '개를 빈 종이에 먼저 쓴다.'},
+    {id:'quiz', subj:s, ptype:'quiz', minN:n,
+     title:name + ' 기출 ' + n + '문제 풀이',
+     detail:'종이 문제집에서 ' + n + '문제를 풀고 O/X를 기록한다.'}
+  ];
+}
+/* 수업이 2건보다 적은 날 채우는 보충 숙제: 전날 복습 · 오답 교정 · 기출 추가 · 계산 · 백지 인출 */
+function hwFillers(day, dayNo, classes, base, ch){
+  const y = addDays(day, -1), ycls = daySchedule(y, ch).classes.map(c => c.s);
+  const core = ['tax', 'fin', ch];
+  const rot = i => core[((dayNo + i) % 3 + 3) % 3];
+  const yCore = ycls.filter(s => core.includes(s)).pop();
+  const rvS = yCore || rot(0);
+  const mainS = (classes.find(c => core.includes(c.s)) || {s: rot(1)}).s;
+  const hasBase = (s, id) => base.some(t => t.subj === s && t.id === id);
+  const L = [
+    {id:'review', subj:rvS, ptype:'note', minMin:10, minLen:2,
+     title: yCore ? '전날 복습 — 어제(' + md(y) + ') ' + SUBJ_NAME[rvS] + ' 수업 논점 다시 보기' : '전날 복습 — 어제 공부한 ' + SUBJ_NAME[rvS] + ' 논점 다시 보기',
+     detail:'어제 배운 논점을 10분 이상 복습하고, 기억 안 나는 논점 1개를 한 줄 메모로 남긴다.'},
+    {id:'fix', subj:mainS, ptype:'fix',
+     title:SUBJ_NAME[mainS] + ' 틀린 문제 오답 교정',
+     detail:'최근에 푼 기출에서 틀린 문제를 교정한다. (교정 문항 수 + 틀린 번호 증빙)'}
+  ];
+  const qS = [rot(2), rot(0), rot(1)].find(s => !hasBase(s, 'quiz')) || rot(2);
+  L.push({id:'quiz', subj:qS, ptype:'quiz', minN:10,
+    title:SUBJ_NAME[qS] + ' 기출 10문제 추가 풀이',
+    detail:'기출 10문제를 더 풀고 O/X를 기록한다.'});
+  const strongS = classes.concat(ycls.map(s => ({s}))).map(c => c.s).find(s => s === 'acc' || s === 'cost');
+  if (strongS) L.push({id:'calc', subj:strongS, ptype:'quiz', minN:5,
+    title:SUBJ_NAME[strongS] + ' 계산 문제 5개 풀이',
+    detail:'계산 문제 5개를 직접 풀어본다.'});
+  const rS = [rot(0), rot(1), rot(2)].find(s => !hasBase(s, 'recall'));
+  if (rS) L.push({id:'recall', subj:rS, ptype:'recall', minN:2, minMin:5,
+    title:SUBJ_NAME[rS] + ' 백지 인출 1회 (논점 2개)',
+    detail:'책 덮고 논점 2개를 백지에 인출한다.'});
+  const off = ((dayNo % L.length) + L.length) % L.length;
+  return L.slice(off).concat(L.slice(0, off));
+}
+/* 날짜별 결정적 배정 — 같은 날이면 새로고침해도 같은 3~4건 */
+function buildHwTasks(day, choice){
+  const ch = choice || S.choice;
+  const sch = daySchedule(day, ch);
+  const dayNo = diffDays('2026-01-01', day);
+  const target = (dayNo % 2 === 0) ? 4 : 3;
+  const tasks = [], seen = new Set();
+  const add = t => {
+    if (tasks.length >= 4) return;
+    const k = t.subj + ':' + t.id;
+    if (seen.has(k)) return;
+    seen.add(k);
+    tasks.push(Object.assign({key: t.subj + '-' + t.id}, t));
+  };
+  for (const cl of sch.classes){
+    if (seen.has(cl.s + ':point') || seen.has(cl.s + ':recall')) continue;
+    for (const t of hwClassTasks(cl, dayNo, ch)) add(t);
+  }
+  for (const f of hwFillers(day, dayNo, sch.classes, tasks, ch)){
+    if (tasks.length >= target) break;
+    add(f);
+  }
+  return tasks;
+}
+function hwDateList(t){
+  const out = []; let from = hwStartDay();
+  if (diffDays(from, t) > HW_LOOKBACK_MAX) from = addDays(t, -HW_LOOKBACK_MAX);
+  for (let d = from; d < t; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+function hwOverdue(t){
+  const out = [];
+  for (const d of hwDateList(t)){
+    const rem = buildHwTasks(d, S.choice).filter(x => !hwTaskDone(d, x));
+    if (rem.length) out.push({day: d, tasks: rem});
+  }
+  return out;
+}
+function hwStats(t){
+  const tasks = buildHwTasks(t, S.choice);
+  const done = tasks.filter(x => hwTaskDone(t, x)).length;
+  const od = hwOverdue(t);
+  const odCount = od.reduce((a, g) => a + g.tasks.length, 0);
+  return {tasks, done, left: tasks.length - done, od, odCount, closed: !!S.hw.closed[t]};
+}
+function hwLeftTotal(t){ const st = hwStats(t); return st.left + st.odCount; }
+function canCloseHw(t){ const st = hwStats(t); return !st.closed && st.left === 0 && st.odCount === 0 && st.tasks.length > 0; }
+function hwWeekText(k){
+  if (k < hwStartDay()) return '';
+  const tt = buildHwTasks(k, S.choice), dn = tt.filter(x => hwTaskDone(k, x)).length;
+  return ' · 강제숙제 ' + dn + '/' + tt.length + (S.hw.closed[k] ? '(마감✓)' : '');
+}
+
+/* 가짜 체크 방지용 증빙 검증 */
+function proofValid(task, p){
+  if (!p || typeof p !== 'object') return false;
+  if (task.ptype === 'quiz' || task.ptype === 'fix'){
+    return Number.isInteger(p.n) && p.n >= (task.ptype === 'fix' ? 1 : (task.minN || 1)) && typeof p.wrong === 'string' && p.wrong.trim().length > 0;
+  }
+  if (task.ptype === 'recall'){
+    return Number.isInteger(p.n) && p.n >= (task.minN || 1) && Number.isInteger(p.min) && p.min >= (task.minMin || 1);
+  }
+  if (task.ptype === 'note'){
+    return Number.isInteger(p.min) && p.min >= (task.minMin || 1) && typeof p.memo === 'string' && p.memo.trim().length >= (task.minLen || 2);
+  }
+  return false;
+}
+function intVal(v){ const s = String(v == null ? '' : v).trim(); return /^\d+$/.test(s) ? parseInt(s, 10) : NaN; }
+function proofFromForm(task, F){
+  const p = {};
+  if (task.ptype === 'quiz'){ p.n = intVal(F.n.value); p.wrong = String(F.wrong.value || '').trim(); }
+  else if (task.ptype === 'recall'){ p.n = intVal(F.n.value); p.min = intVal(F.min.value); }
+  else if (task.ptype === 'fix'){ p.n = intVal(F.n.value); p.wrong = String(F.wrong.value || '').trim(); }
+  else { p.min = intVal(F.min.value); p.memo = String(F.memo.value || '').trim(); }
+  return proofValid(task, p) ? p : null;
+}
+function proofError(task, F){
+  if (task.ptype === 'quiz'){
+    if (!(intVal(F.n.value) >= (task.minN || 1))) return '푼 문항 수를 ' + (task.minN || 1) + ' 이상 숫자로 적어야 합니다.';
+    if (!String(F.wrong.value || '').trim()) return '틀린 번호를 적으세요. 다 맞았으면 "없음"이라고 적습니다.';
+  } else if (task.ptype === 'recall'){
+    if (!(intVal(F.n.value) >= (task.minN || 1))) return '인출한 논점 수를 ' + (task.minN || 1) + ' 이상 숫자로 적어야 합니다.';
+    if (!(intVal(F.min.value) >= (task.minMin || 1))) return '소요 분을 ' + (task.minMin || 1) + ' 이상 숫자로 적어야 합니다.';
+  } else if (task.ptype === 'fix'){
+    if (!(intVal(F.n.value) >= 1)) return '교정한 문항 수를 1 이상 숫자로 적어야 합니다.';
+    if (!String(F.wrong.value || '').trim()) return '틀린 번호를 적으세요.';
+  } else {
+    if (!(intVal(F.min.value) >= (task.minMin || 1))) return '소요 분을 ' + (task.minMin || 1) + ' 이상 숫자로 적어야 합니다.';
+    if (String(F.memo.value || '').trim().length < (task.minLen || 2)) return '한 줄 메모를 적어야 합니다.';
+  }
+  return '증빙을 확인하세요.';
+}
+function proofText(task, p){
+  if (task.ptype === 'quiz') return p.n + '문항 풀이 · 틀린 번호 ' + p.wrong;
+  if (task.ptype === 'recall') return '논점 ' + p.n + '개 인출 · ' + p.min + '분';
+  if (task.ptype === 'fix') return p.n + '문항 교정 · 틀린 번호 ' + p.wrong;
+  return p.min + '분 · ' + p.memo;
+}
+function hwField(text, input){ return el('div', {cls:'fw'}, el('span', {cls:'fl', text:text}), input); }
+function hwProofForm(day, task, key){
+  const F = {};
+  const num = (ph, aria, min) => el('input', {type:'number', min:String(min || 1), step:'1', inputmode:'numeric', placeholder:ph, 'aria-label':aria, autocomplete:'off'});
+  const txt = (ph, aria, max) => el('input', {type:'text', maxlength:String(max || 80), placeholder:ph, 'aria-label':aria, autocomplete:'off'});
+  const form = el('form', {cls:'hw-form'});
+  if (task.ptype === 'quiz'){
+    F.n = num('예: ' + task.minN, '푼 문항 수', task.minN); F.wrong = txt('없으면 "없음"', '틀린 번호', 60);
+    form.append(hwField('푼 문항 수 (최소 ' + task.minN + '문항)', F.n), hwField('틀린 번호 (없으면 "없음")', F.wrong));
+  } else if (task.ptype === 'recall'){
+    F.n = num('예: ' + task.minN, '인출한 논점 수', task.minN); F.min = num('예: ' + (task.minMin || 5), '소요 분', task.minMin || 5);
+    form.append(hwField('인출한 논점 수 (최소 ' + task.minN + '개)', F.n), hwField('소요 분 (최소 ' + (task.minMin || 5) + '분)', F.min));
+  } else if (task.ptype === 'fix'){
+    F.n = num('예: 3', '교정한 문항 수', 1); F.wrong = txt('예: 3, 7', '틀린 번호', 60);
+    form.append(hwField('교정한 문항 수 (최소 1문항)', F.n), hwField('틀린 번호', F.wrong));
+  } else {
+    F.min = num('예: ' + (task.minMin || 10), '소요 분', task.minMin || 10); F.memo = txt('이번에 한 것 한 줄', '한 줄 메모', 80);
+    form.append(hwField('소요 분 (최소 ' + (task.minMin || 10) + '분)', F.min), hwField('한 줄 메모 (무엇을 했나)', F.memo));
+  }
+  const err = el('p', {cls:'sub', style:'color:var(--bad);font-weight:700;margin:0', 'aria-live':'polite'});
+  form.append(err, el('div', {cls:'acts'},
+    el('button', {type:'submit', text:'✓ 증빙 저장 · 완료', style:'font-weight:800'}),
+    el('button', {type:'button', text:'취소', on:{click: () => { hwFormKey = null; renderHw(); }}})));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const p = proofFromForm(task, F);
+    if (!p){ err.textContent = proofError(task, F); return; }
+    S.hw.done[key] = {at: Date.now(), proof: p};
+    hwFormKey = null; save(); renderAll();
+    const st = hwStats(today());
+    toast((st.left + st.odCount) === 0 ? '강제 숙제 전부 완료 — 오늘 마감(승리) 버튼이 열렸습니다' : '완료 — 남은 강제 숙제 ' + (st.left + st.odCount) + '건');
+  });
+  return form;
+}
+function hwItemNode(day, task, overdue){
+  const key = hwKey(day, task), rec = S.hw.done[key];
+  const item = el('div', {cls:'hw-item' + (rec ? ' done' : '')});
+  const top = el('div', {cls:'top'}, el('span', {cls:'tg', text:SUBJ_NAME[task.subj]}),
+    el('span', {cls:'ttl'}, el('span', {text:(overdue ? '🚨 ' : '🔒 ') + task.title}), el('small', {text:task.detail})));
+  if (rec){
+    top.append(el('span', {cls:'tag', text:'✓ 완료'}));
+    item.append(top, el('div', {cls:'proof-ok num', text:'✓ ' + proofText(task, rec.proof || {}) + ' · ' + hm(rec.at)}));
+    return item;
+  }
+  const open = hwFormKey === key;
+  top.append(el('button', {cls:'small-btn', type:'button', text: open ? '닫기' : '완료 체크', on:{click: () => { hwFormKey = open ? null : key; renderHw(); }}}));
+  item.append(top);
+  if (open) item.append(hwProofForm(day, task, key));
+  return item;
+}
+function renderHw(){
+  const t = today(), st = hwStats(t);
+  const ban = $('overdueBanner');
+  if (st.odCount > 0){
+    ban.hidden = false;
+    ban.replaceChildren(el('span', {text:'🚨 밀린 강제 숙제 ' + st.odCount + '건'}),
+      el('small', {text: st.od.map(g => md(g.day) + ' ' + g.tasks.length + '건').join(' · ') + ' — 오늘 마감 전에 전부 갚아야 합니다'}));
+  } else { ban.hidden = true; ban.replaceChildren(); }
+  $('hwTitle').replaceChildren(el('span', {text:'🔒 오늘의 강제 숙제'}), el('span', {cls:'badge num', text:'완료 ' + st.done + '/' + st.tasks.length + (st.odCount ? ' · 밀린 ' + st.odCount : '')}));
+  const box = $('hwBody'); box.replaceChildren();
+  box.append(el('p', {cls:'sub', text:'TNW 시간표·날짜로 매일 3~4건 자동 배정됩니다. 삭제·건너뛰기 없음 — 완료는 증빙 입력을 통과해야 합니다.'}));
+  if (st.od.length){
+    const c = el('div', {cls:'hw-carry'});
+    c.append(el('div', {cls:'t', text:'🚨 밀린 강제 숙제 ' + st.odCount + '건 — 전부 갚아야 오늘 마감할 수 있습니다'}));
+    for (const g of st.od){
+      c.append(el('div', {cls:'hw-day num', text:'📅 ' + md(g.day) + ' — ' + g.tasks.length + '건 남음'}));
+      for (const task of g.tasks) c.append(hwItemNode(g.day, task, true));
+    }
+    box.append(c);
+  }
+  box.append(el('div', {cls:'hw-day num', text:'📅 오늘 ' + md(t) + ' — ' + st.tasks.length + '건' + (st.left === 0 && st.tasks.length ? ' (전부 완료)' : '')}));
+  for (const task of st.tasks) box.append(hwItemNode(t, task, false));
+
+  // 개인 추가 숙제 (선택 — 배정된 강제 숙제는 삭제 불가)
+  const cw = el('div', {cls:'hw-custom'});
+  cw.append(el('div', {cls:'hw-day', text:'➕ 개인 추가 숙제 (선택 — 배정된 강제 숙제는 삭제 불가)'}));
+  const list = S.hw.custom[t] || [];
+  for (const c of list){
+    cw.append(el('div', {cls:'hw-item' + (c.doneAt ? ' done' : '')},
+      el('div', {cls:'top'}, el('span', {cls:'ttl'}, el('span', {text:c.text})),
+        el('button', {cls:'small-btn', type:'button', text: c.doneAt ? '✓ 완료됨' : '완료', on:{click: () => { c.doneAt = c.doneAt ? null : Date.now(); save(); renderHw(); }}}),
+        el('button', {cls:'del', type:'button', text:'삭제', on:{click: () => { S.hw.custom[t] = list.filter(x => x !== c); save(); renderHw(); }}}))));
+  }
+  const ci = el('input', {type:'text', maxlength:'100', placeholder:'개인 추가 숙제 (선택)', autocomplete:'off', 'aria-label':'개인 추가 숙제'});
+  cw.append(el('form', {cls:'hw-custom-add', on:{submit: e => { e.preventDefault(); const v = ci.value.trim(); if (!v) return; (S.hw.custom[t] || (S.hw.custom[t] = [])).push({id: uid(), text:v, doneAt:null}); save(); renderHw(); toast('개인 추가 숙제를 넣었습니다'); }}}, ci, el('button', {type:'submit', text:'추가'})));
+  box.append(cw);
+
+  // 오늘 마감(승리) — 오늘 강제 숙제 + 밀린 강제 숙제 전부 완료해야 열림
+  const cb = $('hwClose'), closedB = $('hwClosedBanner');
+  if (st.closed){
+    cb.hidden = true; closedB.hidden = false;
+    closedB.textContent = '🏆 오늘 마감(승리) 완료 — ' + hm(S.hw.closed[t].at) + ' · 강제 숙제 ' + st.done + '/' + st.tasks.length;
+  } else {
+    cb.hidden = false; closedB.hidden = true;
+    const left = st.left + st.odCount;
+    cb.disabled = left > 0;
+    cb.textContent = left > 0 ? '🔒 오늘 마감 (승리) — 남은 강제 숙제 ' + left + '건' : '🏆 오늘 마감 (승리) — 지금 누르면 오늘 마감';
+  }
+}
+$('overdueBanner').addEventListener('click', () => { const s = $('hwSec'); if (s) s.scrollIntoView({block:'start', behavior:'smooth'}); });
+$('hwClose').addEventListener('click', () => {
+  const t = today();
+  if (!canCloseHw(t)){ toast('남은 강제 숙제를 모두 완료해야 오늘 마감할 수 있습니다'); renderHw(); return; }
+  S.hw.closed[t] = {at: Date.now()}; save(); renderAll(); toast('🏆 오늘 마감 완료 — 승리');
+});
+
+/* ---------- 시작 ---------- */
+let shownDay = today();
+function renderAll(){ renderHw(); renderWin(); renderHead(); renderTrpg(); renderBlock(); renderQuiz(); renderDrawer(); renderOverlay(); }
+save();
+renderAll();
+if (S.running) wake(true);
+setInterval(tick, 1000);
+setInterval(() => { if (S.running && !document.hidden) save(); }, 10000);   // 닫힘 감지용 마지막 확인 시각 저장
+setInterval(() => { if (S.running) renderWeek(); }, 60000);
+</script>
+</body>
+</html>
