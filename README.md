@@ -15,7 +15,15 @@ TNW경영아카데미 2027 세무사 객관식 종합반 **수강생 공용** �
 
 빌드는 GitHub Actions가 자동으로 합니다 (`main` 브랜치에 푸시할 때마다).
 
-1. **가장 쉬운 방법 — Releases**
+> **현재 상태 (2026-12-28):** Actions 워크플로 파일 `.github/workflows/build-apk.yml`은 준비되어 있으나,
+> 이 저장소에 연결된 GitHub 쓰기 권한에 `workflows` 범위가 없어 아직 저장소에 커밋되지 않았습니다.
+> 그 전까지는 아래 **로컬 빌드 APK**를 사용하세요 (같은 Gradle 8.7 / JDK 17 / Android SDK 34 구성으로 빌드 성공).
+>
+> - 파일: `downloads/HaruControl-TNW-debug.apk` (5,655,935 bytes, `com.tnw.harucontrol`, minSdk 26 / targetSdk 34)
+> - 로컬 재현: JDK 17 + Gradle 8.7 + `ANDROID_HOME`(platforms;android-34, build-tools;34.0.0) 설정 후 `gradle assembleDebug`
+> - 워크플로 활성화 방법: `.github/workflows/build-apk.yml` 파일을 저장소에 커밋 (Workflows 쓰기 권한이 있는 연결/토큰으로 `git push`, 또는 GitHub 웹 `Add file → Create new file`에 같은 경로로 내용 붙여넣기). 올라가면 이후 `main` 푸시마다 APK·`latest-build` 릴리스가 자동 갱신됩니다.
+
+1. **가장 쉬운 방법 — Releases (워크플로 파일 추가 후)**
    - 저장소 오른쪽 **Releases** → **`latest-build`** → Assets의 **`HaruControl-TNW-debug.apk`** 다운로드
    - URL: `https://github.com/enoch4040-hub/Haru-control/releases/tag/latest-build`
 2. **Actions 아티팩트**
